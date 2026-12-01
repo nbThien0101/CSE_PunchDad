@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usersAPI } from '../services/api';
 import Modal from '../components/Modal/Modal';
+import PushNotificationCard from '../components/Notifications/PushNotificationCard';
 import './Profile.css';
 
 export default function Profile() {
@@ -592,6 +593,9 @@ export default function Profile() {
           </div>
         )}
       </Card>
+
+      {/* ====== Push Notification Card ====== */}
+      <PushNotificationCard />
 
       {/* ====== Account & Security Card ====== */}
       <Card className="profile-security-card card">

@@ -511,3 +511,107 @@ export const feedbackAPI = {
     return res.json();
   },
 };
+
+// ==========================================
+// Notifications & Push API
+// ==========================================
+export const notificationsAPI = {
+  getConfig: async () => {
+    const res = await fetch(`${API_BASE}/notifications/config`);
+    return res.json();
+  },
+
+  getSubscriptions: async () => {
+    const res = await fetchWithAuth('/notifications/subscriptions');
+    return res.json();
+  },
+
+  registerSubscription: async (payload) => {
+    const res = await fetchWithAuth('/notifications/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
+  unregisterSubscription: async (payload) => {
+    const res = await fetchWithAuth('/notifications/subscriptions', {
+      method: 'DELETE',
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
+  unregisterSubscriptionWithToken: async (payload, accessToken) => {
+    if (!accessToken) return { deletedCount: 0 };
+    const res = await fetch(`${API_BASE}/notifications/subscriptions`, {
+      method: 'DELETE',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    return res.json().catch(() => ({}));
+  },
+
+  deleteSubscriptionById: async (id) => {
+    const res = await fetchWithAuth(`/notifications/subscriptions/${id}`, {
+      method: 'DELETE',
+    });
+    return res.json();
+  },
+
+  sendTest: async (payload = {}) => {
+    const res = await fetchWithAuth('/notifications/test', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
+  sendAdminBroadcast: async (payload) => {
+    const res = await fetchWithAuth('/notifications/send', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
+  list: async ({ page = 1, limit = 20, unreadOnly = false } = {}) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(limit),
+    });
+    if (unreadOnly) params.set('unreadOnly', 'true');
+    const res = await fetchWithAuth(`/notifications?${params.toString()}`);
+    return res.json();
+  },
+
+  getUnreadCount: async () => {
+    const res = await fetchWithAuth('/notifications/unread-count');
+    return res.json();
+  },
+
+  markAsRead: async (id) => {
+    const res = await fetchWithAuth(`/notifications/${id}/read`, {
+      method: 'PUT',
+    });
+    return res.json();
+  },
+
+  markAllAsRead: async () => {
+    const res = await fetchWithAuth('/notifications/read-all', {
+      method: 'PUT',
+    });
+    return res.json();
+  },
+
+  deleteNotification: async (id) => {
+    const res = await fetchWithAuth(`/notifications/${id}`, {
+      method: 'DELETE',
+    });
+    return res.json();
+  },
+};

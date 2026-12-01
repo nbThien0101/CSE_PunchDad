@@ -3,6 +3,8 @@ import { useState, useRef, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import FeedbackModal from '../Feedback/FeedbackModal';
+import NotificationBell from '../Notifications/NotificationBell';
+import IosInstallBanner from '../Notifications/IosInstallBanner';
 import { usersAPI } from '../../services/api';
 import './Layout.css';
 
@@ -135,8 +137,11 @@ export default function Layout() {
             )}
           </nav>
 
-          {/* User Profile & Corner Dropdown Menu */}
-          <div className="header-user-wrapper" ref={menuRef}>
+          {/* Notification Bell & User Profile Menu */}
+          <div className="header-right-actions">
+            <NotificationBell onOpenMenuClose={() => setIsMenuOpen(false)} />
+
+            <div className="header-user-wrapper" ref={menuRef}>
             <Button
               ref={buttonRef}
               type="button"
@@ -303,12 +308,14 @@ export default function Layout() {
                 </Button>
               </div>
             )}
+            </div>
           </div>
         </div>
       </header>
 
       <main className="main-content">
         <div className="container">
+          <IosInstallBanner />
           <Outlet />
         </div>
       </main>

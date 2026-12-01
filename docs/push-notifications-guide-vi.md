@@ -248,5 +248,10 @@ curl http://localhost:5001/api/notifications \
 ```
 
 ### Bước 4: Test nhận thông báo thật trên thiết bị thật
-1. **iPhone (iOS 16.4+)**: Mở web PWA trên Safari (HTTPS, ví dụ Render/Vercel/ngrok), bấm **Share → Add to Home Screen**, mở app từ icon Home Screen, đăng nhập, bấm nút đăng ký thông báo (gửi `pushManager.subscribe()` lên `POST /api/notifications/subscriptions`), rồi gọi `POST /api/notifications/test` (hoặc tạo trận mới) → thông báo sẽ hiện lên màn hình khóa / Notification Center của iPhone!
+1. **iPhone (iOS 16.4+) trên Web App `client/` tích hợp sẵn**:
+   - Đảm bảo backend trên Render đã cài 3 biến `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` và `GET /api/notifications/config` trả về `"webPushEnabled": true`.
+   - Mở trang web HitDad bằng **Safari** trên iPhone (nếu trước đó đã từng thêm icon cũ ra Màn hình chính, hãy xóa icon cũ trước).
+   - Bấm **Chia sẻ (Share) → Thêm vào Màn hình chính (Add to Home Screen)** → mở app **HitDad** từ icon ngoài Màn hình chính.
+   - Đăng nhập → bấm nút **Bật ngay** trên banner (hoặc vào **Tài khoản → Thông báo đẩy → Bật thông báo trên thiết bị này**) → chọn **Cho phép (Allow)**.
+   - Bấm **Gửi thông báo thử nghiệm** trong trang Tài khoản (hoặc tạo trận mới / Admin bấm **Gửi TB** ở chuông thông báo) → thông báo sẽ hiện lên màn hình khóa / Notification Center của iPhone và gắn badge đỏ trên icon app.
 2. **Android APK**: Cài APK trên máy thật (có Google Play Services), đăng nhập để app gửi FCM/Expo token lên `POST /api/notifications/subscriptions`, rồi gọi `POST /api/notifications/test` → kiểm tra `summary.sent >= 1` và thông báo bật lên trên thanh trạng thái Android!

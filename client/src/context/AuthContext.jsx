@@ -1,5 +1,9 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { authAPI } from '../services/api';
+import { authAPI, notificationsAPI } from '../services/api';
+import {
+  unregisterCurrentDeviceOnLogout,
+  updateAppBadge,
+} from '../utils/pushNotifications';
 
 const AuthContext = createContext(null);
 
@@ -23,10 +27,10 @@ export function AuthProvider({ children }) {
       if (data.user) {
         setUser(data.user);
       } else {
-        logout();
+        logout({ skipPushUnregister: true });
       }
     } catch {
-      logout();
+      logout({ skipPushUnregister: true });
     } finally {
       setLoading(false);
     }
@@ -51,7 +55,12 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const logout = () => {
+  const logout = (options = {}) => {
+    const token = localStorage.getItem('accessToken');
+    if (!options?.skipPushUnregister && token) {
+      unregisterCurrentDeviceOnLogout(token, notificationsAPI);
+    }
+    updateAppBadge(0);
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     setUser(null);
