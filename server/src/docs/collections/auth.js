@@ -56,7 +56,7 @@ module.exports = {
         displayName: { type: 'string', example: 'Nguyễn Văn An' },
         phone: { type: 'string', nullable: true, example: '0901234567' },
         bankInfo: { type: 'string', nullable: true, example: 'MBBank - 0987654321 - NGUYEN VAN AN' },
-        role: { type: 'string', enum: ['ADMIN', 'MEMBER'], example: 'MEMBER' },
+        role: { type: 'string', enum: ['ADMIN', 'MEMBER', 'GUEST'], example: 'MEMBER' },
         membershipStatus: { type: 'string', enum: ['PENDING', 'APPROVED', 'REJECTED'], example: 'APPROVED' },
         tier: { type: 'string', nullable: true, example: 'B' },
         isGoalkeeper: { type: 'boolean', example: false },
@@ -96,13 +96,18 @@ module.exports = {
       post: {
         tags: ['Auth'],
         summary: 'Đăng ký tài khoản mới',
-        description: 'Yêu cầu `verificationToken` hợp lệ có được sau bước xác thực OTP email. Tài khoản tạo ra ở trạng thái `PENDING` và cần ADMIN duyệt trước khi đăng nhập.',
+        description: 'Yêu cầu `verificationToken` hợp lệ có được sau bước xác thực OTP email. Tài khoản tạo ra ở vai trò `GUEST` (`membershipStatus = PENDING`), trả về JWT để người dùng vào app ở chế độ Khách (chỉ xem) cho đến khi ADMIN duyệt.',
         requestBody: jsonBody(ref('RegisterBody')),
         responses: {
-          201: jsonResponse('Đăng ký thành công, chờ admin duyệt', messageSchema(
-            'Đăng ký thành công. Yêu cầu tham gia CLB đã được gửi đến admin và đang chờ duyệt.',
-            { user: ref('AuthUser') },
-          )),
+          201: jsonResponse('Đăng ký thành công, vào app ở chế độ Khách chờ admin duyệt', {
+            allOf: [
+              messageSchema(
+                'Đăng ký thành công. Tài khoản của bạn đang ở vai trò Khách (chỉ xem) và chờ Admin duyệt vào CLB.',
+                { user: ref('AuthUser') },
+              ),
+              ref('AuthTokens'),
+            ],
+          }),
           400: validationErrorResponse,
           409: errorResponse('Username / email đã tồn tại'),
           429: errorResponse('Vượt quá giới hạn request xác thực'),
@@ -113,7 +118,7 @@ module.exports = {
       post: {
         tags: ['Auth'],
         summary: 'Đăng nhập',
-        description: 'Đăng nhập bằng username hoặc email. Trả về thông tin user kèm cặp access/refresh token.',
+        description: 'Đăng nhập bằng username hoặc email. Trả về thông tin user kèm cặp access/refresh token. Tài khoản `PENDING` vẫn đăng nhập được với vai trò `GUEST` (chỉ xem); tài khoản `REJECTED` bị từ chối (403).',
         requestBody: jsonBody(ref('LoginBody')),
         responses: {
           200: jsonResponse('Đăng nhập thành công', {
@@ -124,7 +129,7 @@ module.exports = {
           }),
           400: validationErrorResponse,
           401: errorResponse('Sai tên đăng nhập / email hoặc mật khẩu'),
-          403: jsonResponse('Tài khoản đang chờ duyệt hoặc đã bị từ chối', ref('MembershipErrorResponse')),
+          403: jsonResponse('Tài khoản đã bị từ chối gia nhập CLB', ref('MembershipErrorResponse')),
           429: errorResponse('Vượt quá giới hạn request xác thực'),
         },
       },
@@ -142,7 +147,7 @@ module.exports = {
           200: jsonResponse('Cặp token mới', ref('AuthTokens')),
           400: errorResponse('Thiếu refresh token'),
           401: errorResponse('Refresh token không hợp lệ hoặc phiên đăng nhập đã bị thu hồi'),
-          403: jsonResponse('Tài khoản đang chờ duyệt hoặc đã bị từ chối', ref('MembershipErrorResponse')),
+          403: jsonResponse('Tài khoản đã bị từ chối gia nhập CLB', ref('MembershipErrorResponse')),
         },
       },
     },

@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const { generateTokens, verifyToken } = require('../services/token.service');
 const { PrismaClient } = require('@prisma/client');
 const { validationResult } = require('express-validator');
-const { membershipAccessError } = require('../utils/membership');
+const { accountAccessError } = require('../utils/membership');
 
 const prisma = new PrismaClient();
 
@@ -68,7 +68,7 @@ const register = async (req, res, next) => {
           displayName: displayName.trim(),
           phone: phone ? phone.trim() : null,
           email: normalizedEmail,
-          role: 'MEMBER',
+          role: 'GUEST',
           membershipStatus: 'PENDING',
         },
         select: {
@@ -92,11 +92,14 @@ const register = async (req, res, next) => {
 
     const { authVersion, ...publicUser } = user;
 
+    const tokens = generateTokens(user);
+
     safeNotify((svc) => svc.notifyAdminsNewMembershipRequest(publicUser));
 
     res.status(201).json({
-      message: 'Đăng ký thành công. Yêu cầu tham gia CLB đã được gửi đến admin và đang chờ duyệt.',
+      message: 'Đăng ký thành công. Tài khoản của bạn đang ở vai trò Khách (chỉ xem) và chờ Admin duyệt vào CLB.',
       user: publicUser,
+      ...tokens,
     });
   } catch (error) {
     next(error);
@@ -135,7 +138,7 @@ const login = async (req, res, next) => {
       return res.status(401).json({ error: 'Tên đăng nhập / email hoặc mật khẩu không đúng' });
     }
 
-    const accessError = membershipAccessError(user);
+    const accessError = accountAccessError(user);
     if (accessError) return res.status(403).json(accessError);
 
     const tokens = generateTokens(user);
@@ -177,12 +180,12 @@ const refresh = async (req, res, next) => {
     const decoded = verifyToken(refreshToken, 'refresh');
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: { id: true, authVersion: true, membershipStatus: true },
+      select: { id: true, authVersion: true, role: true, membershipStatus: true },
     });
     if (!user || user.authVersion !== decoded.authVersion) {
       return res.status(401).json({ error: 'Phiên đăng nhập không còn hợp lệ' });
     }
-    const accessError = membershipAccessError(user);
+    const accessError = accountAccessError(user);
     if (accessError) return res.status(403).json(accessError);
 
     const tokens = generateTokens(user);

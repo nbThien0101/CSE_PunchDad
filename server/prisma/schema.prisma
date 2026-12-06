@@ -17,6 +17,7 @@ datasource db {
 enum Role {
   ADMIN
   MEMBER
+  GUEST
 }
 
 enum MembershipStatus {
@@ -73,7 +74,7 @@ model User {
   bankInfo     String?  @map("bank_info")
   qrCodeImage  String?  @map("qr_code_image") @db.Text
   avatar       String?  @db.Text
-  role         Role     @default(MEMBER)
+  role         Role     @default(GUEST)
   membershipStatus MembershipStatus @default(PENDING) @map("membership_status")
   membershipReviewedAt DateTime? @map("membership_reviewed_at")
   membershipReviewedBy String? @map("membership_reviewed_by")

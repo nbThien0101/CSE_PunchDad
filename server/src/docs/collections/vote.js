@@ -160,7 +160,8 @@ module.exports = {
       get: {
         tags: ['Vote'],
         summary: 'Danh sách bình chọn của một trận đấu',
-        security: bearer,
+        description: 'Hỗ trợ chế độ Khách (không cần đăng nhập hoặc tài khoản `GUEST`/`PENDING`) để xem danh sách bình chọn.',
+        security: [{}, ...bearer],
         parameters: [pathParam('sessionId', 'Session ID (UUID)')],
         responses: {
           200: jsonResponse('Danh sách vote và thống kê', {

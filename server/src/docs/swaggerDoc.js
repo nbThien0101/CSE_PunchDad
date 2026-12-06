@@ -24,7 +24,8 @@ Ngoài ra còn các collection: **System** (health check, alias webhook), **Auth
 \`\`\`http
 Authorization: Bearer <your_access_token>
 \`\`\`
-- Quyền **MEMBER**: Được truy cập các thông tin cá nhân và thanh toán liên quan đến chính mình.
+- Quyền **GUEST** (Khách / tài khoản \`PENDING\` chờ duyệt): Chỉ được xem dữ liệu công khai (lịch đá, chi tiết trận đấu, danh sách thành viên ẩn thông tin liên hệ riêng tư); không được bình chọn, điểm danh hay xem thông tin thanh toán/thông báo.
+- Quyền **MEMBER**: Được truy cập các thông tin cá nhân, bình chọn tham gia trận đấu và thanh toán liên quan đến chính mình.
 - Quyền **ADMIN**: Ban Cán Sự có toàn quyền phê duyệt thành viên, cập nhật tier/thủ môn, xuất Excel và cấu hình PayOS.
     `,
     contact: {
@@ -82,7 +83,7 @@ Authorization: Bearer <your_access_token>
           username: { type: 'string', example: 'nguyenvanan' },
           email: { type: 'string', format: 'email', nullable: true, example: 'an.nguyen@example.com', description: 'Chỉ hiển thị đối với tài khoản Admin' },
           displayName: { type: 'string', example: 'Nguyễn Văn An' },
-          role: { type: 'string', enum: ['ADMIN', 'MEMBER'], example: 'MEMBER' },
+          role: { type: 'string', enum: ['ADMIN', 'MEMBER', 'GUEST'], example: 'MEMBER' },
           tier: { type: 'string', nullable: true, example: 'B', description: 'Phân loại trình độ đá bóng (A, B, C, D)' },
           isGoalkeeper: { type: 'boolean', example: false },
           phone: { type: 'string', nullable: true, example: '0901234567' },
@@ -261,8 +262,8 @@ Authorization: Bearer <your_access_token>
       get: {
         tags: ['User'],
         summary: 'Lấy danh sách tất cả thành viên CLB',
-        description: 'Trả về danh sách thành viên đã được phê duyệt (`membershipStatus = APPROVED`). Nếu người gọi là ADMIN, thông tin `email` sẽ được trả về đầy đủ; nếu là MEMBER thông thường, `email` sẽ bị ẩn.',
-        security: [{ BearerAuth: [] }],
+        description: 'Hỗ trợ chế độ Khách (không cần đăng nhập hoặc tài khoản `GUEST`/`PENDING`). Trả về danh sách thành viên đã được phê duyệt (`membershipStatus = APPROVED`). Nếu là ADMIN: có `email` và `phone`; nếu là MEMBER: ẩn `email`, có `phone`; nếu là Khách: ẩn cả `email` và `phone`.',
+        security: [{}, { BearerAuth: [] }],
         responses: {
           200: {
             description: 'Danh sách thành viên',
@@ -281,11 +282,11 @@ Authorization: Bearer <your_access_token>
             },
           },
           401: {
-            description: 'Chưa đăng nhập hoặc token không hợp lệ',
+            description: 'Token không hợp lệ hoặc đã hết hạn (khi có gửi Authorization header)',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },
           },
           403: {
-            description: 'Tài khoản chưa được duyệt gia nhập CLB',
+            description: 'Tài khoản đã bị từ chối gia nhập CLB',
             content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },
           },
         },
@@ -324,7 +325,7 @@ Authorization: Bearer <your_access_token>
       get: {
         tags: ['User'],
         summary: 'Danh sách đơn đăng ký gia nhập CLB chờ duyệt',
-        description: 'Chỉ dành cho ADMIN. Liệt kê toàn bộ tài khoản có `membershipStatus = PENDING` và `role = MEMBER` theo thứ tự đăng ký sớm nhất.',
+        description: 'Chỉ dành cho ADMIN. Liệt kê toàn bộ tài khoản có `membershipStatus = PENDING` (`role = GUEST` hoặc `MEMBER`) theo thứ tự đăng ký sớm nhất.',
         security: [{ BearerAuth: [] }],
         responses: {
           200: {
@@ -383,7 +384,7 @@ Authorization: Bearer <your_access_token>
       put: {
         tags: ['User'],
         summary: 'Phê duyệt hoặc từ chối đơn gia nhập CLB',
-        description: 'Chỉ dành cho ADMIN. Quyết định duyệt (`APPROVED`) đưa tài khoản vào CLB hoặc từ chối (`REJECTED`). Thao tác nguyên tử, lưu vết thời gian và người duyệt.',
+        description: 'Chỉ dành cho ADMIN. Quyết định duyệt (`APPROVED`) nâng vai trò tài khoản từ `GUEST` lên `MEMBER` và đưa vào CLB, hoặc từ chối (`REJECTED`). Thao tác nguyên tử, lưu vết thời gian và người duyệt.',
         security: [{ BearerAuth: [] }],
         parameters: [
           {

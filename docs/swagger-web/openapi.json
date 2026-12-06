@@ -3,7 +3,7 @@
   "info": {
     "title": "CSE HitDad - Football Club Management API",
     "version": "1.2.4",
-    "description": "\nTài liệu RESTful API chính thức của hệ thống quản lý câu lạc bộ bóng đá **CSE HitDad**.\n\nTài liệu này bao gồm 2 API Collections trọng tâm:\n1. **User Collection**: Quản lý thành viên CLB, hồ sơ cá nhân, đổi mật khẩu, upload/xóa avatar, mã VietQR cá nhân và quy trình Ban Cán Sự duyệt đơn gia nhập CLB.\n2. **Payment Collection**: Quản lý thu chi tiền sân, đối soát thanh toán PayOS VietQR tự động theo thời gian thực và Webhook xử lý giao dịch.\n\nNgoài ra còn các collection: **System** (health check, alias webhook), **Auth** (đăng ký/đăng nhập/OTP/quên mật khẩu), **Session** (trận đấu & khung giờ), **Vote** (bình chọn), **Team** (chia đội), **Attendance** (điểm danh, khách mời, tính lại tiền sân), **Notification** (push notification cho Android APK & iOS PWA) và **Feedback** (góp ý).\n\n---\n### Hướng dẫn Xác thực (Authentication)\nĐa số các endpoint yêu cầu gửi JWT Access Token trong HTTP Request Header:\n```http\nAuthorization: Bearer <your_access_token>\n```\n- Quyền **MEMBER**: Được truy cập các thông tin cá nhân và thanh toán liên quan đến chính mình.\n- Quyền **ADMIN**: Ban Cán Sự có toàn quyền phê duyệt thành viên, cập nhật tier/thủ môn, xuất Excel và cấu hình PayOS.\n    ",
+    "description": "\nTài liệu RESTful API chính thức của hệ thống quản lý câu lạc bộ bóng đá **CSE HitDad**.\n\nTài liệu này bao gồm 2 API Collections trọng tâm:\n1. **User Collection**: Quản lý thành viên CLB, hồ sơ cá nhân, đổi mật khẩu, upload/xóa avatar, mã VietQR cá nhân và quy trình Ban Cán Sự duyệt đơn gia nhập CLB.\n2. **Payment Collection**: Quản lý thu chi tiền sân, đối soát thanh toán PayOS VietQR tự động theo thời gian thực và Webhook xử lý giao dịch.\n\nNgoài ra còn các collection: **System** (health check, alias webhook), **Auth** (đăng ký/đăng nhập/OTP/quên mật khẩu), **Session** (trận đấu & khung giờ), **Vote** (bình chọn), **Team** (chia đội), **Attendance** (điểm danh, khách mời, tính lại tiền sân), **Notification** (push notification cho Android APK & iOS PWA) và **Feedback** (góp ý).\n\n---\n### Hướng dẫn Xác thực (Authentication)\nĐa số các endpoint yêu cầu gửi JWT Access Token trong HTTP Request Header:\n```http\nAuthorization: Bearer <your_access_token>\n```\n- Quyền **GUEST** (Khách / tài khoản `PENDING` chờ duyệt): Chỉ được xem dữ liệu công khai (lịch đá, chi tiết trận đấu, danh sách thành viên ẩn thông tin liên hệ riêng tư); không được bình chọn, điểm danh hay xem thông tin thanh toán/thông báo.\n- Quyền **MEMBER**: Được truy cập các thông tin cá nhân, bình chọn tham gia trận đấu và thanh toán liên quan đến chính mình.\n- Quyền **ADMIN**: Ban Cán Sự có toàn quyền phê duyệt thành viên, cập nhật tier/thủ môn, xuất Excel và cấu hình PayOS.\n    ",
     "contact": {
       "name": "CSE HitDad Tech Team",
       "email": "admin@cse-hitdad.internal"
@@ -111,7 +111,8 @@
             "type": "string",
             "enum": [
               "ADMIN",
-              "MEMBER"
+              "MEMBER",
+              "GUEST"
             ],
             "example": "MEMBER"
           },
@@ -600,7 +601,8 @@
             "type": "string",
             "enum": [
               "ADMIN",
-              "MEMBER"
+              "MEMBER",
+              "GUEST"
             ],
             "example": "MEMBER"
           },
@@ -1970,8 +1972,9 @@
           "User"
         ],
         "summary": "Lấy danh sách tất cả thành viên CLB",
-        "description": "Trả về danh sách thành viên đã được phê duyệt (`membershipStatus = APPROVED`). Nếu người gọi là ADMIN, thông tin `email` sẽ được trả về đầy đủ; nếu là MEMBER thông thường, `email` sẽ bị ẩn.",
+        "description": "Hỗ trợ chế độ Khách (không cần đăng nhập hoặc tài khoản `GUEST`/`PENDING`). Trả về danh sách thành viên đã được phê duyệt (`membershipStatus = APPROVED`). Nếu là ADMIN: có `email` và `phone`; nếu là MEMBER: ẩn `email`, có `phone`; nếu là Khách: ẩn cả `email` và `phone`.",
         "security": [
+          {},
           {
             "BearerAuth": []
           }
@@ -1996,7 +1999,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hoặc token không hợp lệ",
+            "description": "Token không hợp lệ hoặc đã hết hạn (khi có gửi Authorization header)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2006,7 +2009,7 @@
             }
           },
           "403": {
-            "description": "Tài khoản chưa được duyệt gia nhập CLB",
+            "description": "Tài khoản đã bị từ chối gia nhập CLB",
             "content": {
               "application/json": {
                 "schema": {
@@ -2071,7 +2074,7 @@
           "User"
         ],
         "summary": "Danh sách đơn đăng ký gia nhập CLB chờ duyệt",
-        "description": "Chỉ dành cho ADMIN. Liệt kê toàn bộ tài khoản có `membershipStatus = PENDING` và `role = MEMBER` theo thứ tự đăng ký sớm nhất.",
+        "description": "Chỉ dành cho ADMIN. Liệt kê toàn bộ tài khoản có `membershipStatus = PENDING` (`role = GUEST` hoặc `MEMBER`) theo thứ tự đăng ký sớm nhất.",
         "security": [
           {
             "BearerAuth": []
@@ -2163,7 +2166,7 @@
           "User"
         ],
         "summary": "Phê duyệt hoặc từ chối đơn gia nhập CLB",
-        "description": "Chỉ dành cho ADMIN. Quyết định duyệt (`APPROVED`) đưa tài khoản vào CLB hoặc từ chối (`REJECTED`). Thao tác nguyên tử, lưu vết thời gian và người duyệt.",
+        "description": "Chỉ dành cho ADMIN. Quyết định duyệt (`APPROVED`) nâng vai trò tài khoản từ `GUEST` lên `MEMBER` và đưa vào CLB, hoặc từ chối (`REJECTED`). Thao tác nguyên tử, lưu vết thời gian và người duyệt.",
         "security": [
           {
             "BearerAuth": []
@@ -3461,7 +3464,7 @@
           "Auth"
         ],
         "summary": "Đăng ký tài khoản mới",
-        "description": "Yêu cầu `verificationToken` hợp lệ có được sau bước xác thực OTP email. Tài khoản tạo ra ở trạng thái `PENDING` và cần ADMIN duyệt trước khi đăng nhập.",
+        "description": "Yêu cầu `verificationToken` hợp lệ có được sau bước xác thực OTP email. Tài khoản tạo ra ở vai trò `GUEST` (`membershipStatus = PENDING`), trả về JWT để người dùng vào app ở chế độ Khách (chỉ xem) cho đến khi ADMIN duyệt.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3474,20 +3477,27 @@
         },
         "responses": {
           "201": {
-            "description": "Đăng ký thành công, chờ admin duyệt",
+            "description": "Đăng ký thành công, vào app ở chế độ Khách chờ admin duyệt",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string",
-                      "example": "Đăng ký thành công. Yêu cầu tham gia CLB đã được gửi đến admin và đang chờ duyệt."
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "example": "Đăng ký thành công. Tài khoản của bạn đang ở vai trò Khách (chỉ xem) và chờ Admin duyệt vào CLB."
+                        },
+                        "user": {
+                          "$ref": "#/components/schemas/AuthUser"
+                        }
+                      }
                     },
-                    "user": {
-                      "$ref": "#/components/schemas/AuthUser"
+                    {
+                      "$ref": "#/components/schemas/AuthTokens"
                     }
-                  }
+                  ]
                 }
               }
             }
@@ -3538,7 +3548,7 @@
           "Auth"
         ],
         "summary": "Đăng nhập",
-        "description": "Đăng nhập bằng username hoặc email. Trả về thông tin user kèm cặp access/refresh token.",
+        "description": "Đăng nhập bằng username hoặc email. Trả về thông tin user kèm cặp access/refresh token. Tài khoản `PENDING` vẫn đăng nhập được với vai trò `GUEST` (chỉ xem); tài khoản `REJECTED` bị từ chối (403).",
         "requestBody": {
           "required": true,
           "content": {
@@ -3604,7 +3614,7 @@
             }
           },
           "403": {
-            "description": "Tài khoản đang chờ duyệt hoặc đã bị từ chối",
+            "description": "Tài khoản đã bị từ chối gia nhập CLB",
             "content": {
               "application/json": {
                 "schema": {
@@ -3683,7 +3693,7 @@
             }
           },
           "403": {
-            "description": "Tài khoản đang chờ duyệt hoặc đã bị từ chối",
+            "description": "Tài khoản đã bị từ chối gia nhập CLB",
             "content": {
               "application/json": {
                 "schema": {
@@ -4171,7 +4181,9 @@
           "Session"
         ],
         "summary": "Danh sách trận đấu",
+        "description": "Hỗ trợ chế độ Khách (không cần token hoặc tài khoản `GUEST`/`PENDING`). Dữ liệu ngân hàng của người ứng tiền bị ẩn đối với Khách.",
         "security": [
+          {},
           {
             "BearerAuth": []
           }
@@ -4304,8 +4316,9 @@
           "Session"
         ],
         "summary": "Chi tiết trận đấu",
-        "description": "Trả về chi tiết trận kèm `unpaidPreviousPayment` nếu user hiện tại còn nợ tiền sân trận trước.",
+        "description": "Hỗ trợ chế độ Khách (chỉ xem khung giờ, bình chọn, đội hình; ẩn thông tin thanh toán, số điện thoại và `unpaidPreviousPayment`). Thành viên CLB nhận kèm `unpaidPreviousPayment` nếu còn nợ tiền sân trận trước.",
         "security": [
+          {},
           {
             "BearerAuth": []
           }
@@ -6291,7 +6304,9 @@
           "Vote"
         ],
         "summary": "Danh sách bình chọn của một trận đấu",
+        "description": "Hỗ trợ chế độ Khách (không cần đăng nhập hoặc tài khoản `GUEST`/`PENDING`) để xem danh sách bình chọn.",
         "security": [
+          {},
           {
             "BearerAuth": []
           }

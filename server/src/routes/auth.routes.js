@@ -7,14 +7,14 @@ const {
   forgotPasswordVerifyOTP,
   resetPassword,
 } = require('../controllers/otp.controller');
-const { authenticate } = require('../middleware/auth.middleware');
+const { authenticateAccount } = require('../middleware/auth.middleware');
 const { registerValidation, loginValidation } = require('../middleware/validation.middleware');
 const { authLimiter, otpLimiter } = require('../middleware/security.middleware');
 
 router.post('/register', authLimiter, registerValidation, register);
 router.post('/login', authLimiter, loginValidation, login);
 router.post('/refresh', authLimiter, refresh);
-router.get('/me', authenticate, getMe);
+router.get('/me', authenticateAccount, getMe);
 
 // OTP routes
 router.post('/send-otp', otpLimiter, sendOTP);

@@ -5,6 +5,14 @@ const { checkUnpaidPreviousPayment } = require('./vote.controller');
 
 const prisma = new PrismaClient();
 
+const canViewPrivateSessionData = (user) =>
+  Boolean(
+    user &&
+      user.role !== 'GUEST' &&
+      user.membershipStatus !== 'PENDING' &&
+      user.membershipStatus !== 'REJECTED',
+  );
+
 const safeNotify = (callback) => {
   try {
     const notificationService = require('../services/notification.service');
@@ -215,6 +223,7 @@ const addTimeSlot = async (req, res, next, dbClient = prisma) => {
 const getSessions = async (req, res, next) => {
   try {
     const { status } = req.query;
+    const includePrivate = canViewPrivateSessionData(req.user);
 
     const where = {};
     if (status) {
@@ -228,7 +237,7 @@ const getSessions = async (req, res, next) => {
           select: { id: true, displayName: true, avatar: true },
         },
         payer: {
-          select: { id: true, displayName: true, bankInfo: true, avatar: true },
+          select: { id: true, displayName: true, bankInfo: includePrivate, avatar: true },
         },
         votes: {
           include: {
@@ -264,6 +273,8 @@ const getSessions = async (req, res, next) => {
  */
 const getSession = async (req, res, next) => {
   try {
+    const includePrivate = canViewPrivateSessionData(req.user);
+
     const session = await prisma.session.findUnique({
       where: { id: req.params.id },
       include: {
@@ -271,7 +282,13 @@ const getSession = async (req, res, next) => {
           select: { id: true, displayName: true, avatar: true },
         },
         payer: {
-          select: { id: true, displayName: true, bankInfo: true, phone: true, avatar: true },
+          select: {
+            id: true,
+            displayName: true,
+            bankInfo: includePrivate,
+            phone: includePrivate,
+            avatar: true,
+          },
         },
         votes: {
           include: {
@@ -298,6 +315,20 @@ const getSession = async (req, res, next) => {
           orderBy: [{ startTime: 'asc' }, { endTime: 'asc' }],
         },
         guests: {
+          select: {
+            id: true,
+            sessionId: true,
+            name: true,
+            phone: includePrivate,
+            tier: true,
+            isGoalkeeper: true,
+            status: true,
+            isCheckedIn: true,
+            checkedInAt: true,
+            note: true,
+            isPaid: includePrivate,
+            addedAt: true,
+          },
           orderBy: { addedAt: 'asc' },
         },
         absenceLogs: {
@@ -308,13 +339,17 @@ const getSession = async (req, res, next) => {
           },
           orderBy: { reportedAt: 'desc' },
         },
-        payments: {
-          include: {
-            user: {
-              select: { id: true, displayName: true, avatar: true },
-            },
-          },
-        },
+        ...(includePrivate
+          ? {
+              payments: {
+                include: {
+                  user: {
+                    select: { id: true, displayName: true, avatar: true },
+                  },
+                },
+              },
+            }
+          : {}),
       },
     });
 
@@ -322,13 +357,19 @@ const getSession = async (req, res, next) => {
       return res.status(404).json({ error: 'Session not found' });
     }
 
-    // Kiểm tra xem user hiện tại có nợ tiền sân ở trận đấu trước không
+    // Kiểm tra xem user hiện tại có nợ tiền sân ở trận đấu trước không (chỉ áp dụng cho thành viên CLB)
     let unpaidPreviousPayment = null;
-    if (req.user?.id) {
+    if (includePrivate && req.user?.id) {
       unpaidPreviousPayment = await checkUnpaidPreviousPayment(req.user.id, session);
     }
 
-    res.json({ session: { ...session, unpaidPreviousPayment } });
+    res.json({
+      session: {
+        ...session,
+        payments: includePrivate ? session.payments : [],
+        unpaidPreviousPayment,
+      },
+    });
   } catch (error) {
     next(error);
   }

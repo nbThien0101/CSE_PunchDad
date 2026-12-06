@@ -1,12 +1,14 @@
 const router = require('express').Router();
 const { getAllMembers, exportMembersExcel, updateUserTier, updateUserGoalkeeper, deleteMember, updateProfile, uploadQRCode, getQRCode, deleteQRCode, uploadAvatar, deleteAvatar, changePassword } = require('../controllers/user.controller');
-const { authenticate, requireAdmin } = require('../middleware/auth.middleware');
+const { authenticate, optionalAuthenticate, requireAdmin } = require('../middleware/auth.middleware');
 const { getMembershipRequests, getMembershipRequestCount, reviewMembershipRequest } = require('../controllers/user.controller');
 
-// Tất cả routes đều yêu cầu authentication
+// Public read-only roster (supports anonymous & GUEST users; hides private contact fields)
+router.get('/members', optionalAuthenticate, getAllMembers);
+
+// Tất cả routes bên dưới đều yêu cầu thành viên chính thức (APPROVED)
 router.use(authenticate);
 
-router.get('/members', getAllMembers);
 router.get('/export-excel', requireAdmin, exportMembersExcel);
 router.get('/membership-requests', requireAdmin, getMembershipRequests);
 router.get('/membership-requests/count', requireAdmin, getMembershipRequestCount);

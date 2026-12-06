@@ -204,7 +204,8 @@ module.exports = {
       get: {
         tags: ['Session'],
         summary: 'Danh sách trận đấu',
-        security: bearer,
+        description: 'Hỗ trợ chế độ Khách (không cần token hoặc tài khoản `GUEST`/`PENDING`). Dữ liệu ngân hàng của người ứng tiền bị ẩn đối với Khách.',
+        security: [{}, ...bearer],
         parameters: [
           { name: 'status', in: 'query', required: false, description: 'Lọc theo trạng thái', schema: { type: 'string', enum: SESSION_STATUSES } },
         ],
@@ -232,8 +233,8 @@ module.exports = {
       get: {
         tags: ['Session'],
         summary: 'Chi tiết trận đấu',
-        description: 'Trả về chi tiết trận kèm `unpaidPreviousPayment` nếu user hiện tại còn nợ tiền sân trận trước.',
-        security: bearer,
+        description: 'Hỗ trợ chế độ Khách (chỉ xem khung giờ, bình chọn, đội hình; ẩn thông tin thanh toán, số điện thoại và `unpaidPreviousPayment`). Thành viên CLB nhận kèm `unpaidPreviousPayment` nếu còn nợ tiền sân trận trước.',
+        security: [{}, ...bearer],
         parameters: [sessionIdParam],
         responses: {
           200: jsonResponse('Chi tiết trận đấu', {

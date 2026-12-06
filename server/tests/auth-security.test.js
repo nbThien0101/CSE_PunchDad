@@ -222,12 +222,14 @@ test('auth security against isolated PostgreSQL', { skip: !testDatabase }, async
       assert.equal(results.filter(result => result.statusCode === 400).length, 1);
       const created = results.find(result => result.statusCode === 201);
       assert.equal(created.data.user.authVersion, undefined);
+      assert.equal(created.data.user.role, 'GUEST');
       assert.equal(created.data.user.membershipStatus, 'PENDING');
-      assert.equal(created.data.accessToken, undefined);
-      assert.equal(created.data.refreshToken, undefined);
+      assert.ok(created.data.accessToken);
+      assert.ok(created.data.refreshToken);
       const pendingLogin = await invoke(auth.login, { body: { username: body.username, password: body.password } });
-      assert.equal(pendingLogin.statusCode, 403);
-      const approved = await db.user.update({ where: { email: registrationEmail }, data: { membershipStatus: 'APPROVED' } });
+      assert.equal(pendingLogin.statusCode, 200);
+      assert.equal((await authenticate(pendingLogin.data.accessToken)).res.statusCode, 403);
+      const approved = await db.user.update({ where: { email: registrationEmail }, data: { role: 'MEMBER', membershipStatus: 'APPROVED' } });
       const approvedLogin = await invoke(auth.login, { body: { username: body.username, password: body.password } });
       assert.equal(approvedLogin.statusCode, 200);
       assert.equal((await authenticate(approvedLogin.data.accessToken)).accepted, true);

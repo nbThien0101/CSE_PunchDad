@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { membershipAccessError } = require('../src/utils/membership');
+const { isApprovedMember, accountAccessError, membershipAccessError } = require('../src/utils/membership');
 
 function load(file, db, overrides = {}) {
   const context = {
@@ -11,7 +11,7 @@ function load(file, db, overrides = {}) {
     require(name) {
       if (Object.hasOwn(overrides, name)) return overrides[name];
       if (name === '@prisma/client') return { PrismaClient: function () { return db; } };
-      if (name === '../utils/membership') return { membershipAccessError };
+      if (name === '../utils/membership') return { isApprovedMember, accountAccessError, membershipAccessError };
       if (name === 'bcryptjs') return { hash: async () => 'hashed-password', compare: async () => true };
       if (name === 'express-validator') return { validationResult: () => ({ isEmpty: () => true }) };
       if (name === '../services/token.service') return {
@@ -35,7 +35,7 @@ async function invoke(handler, req) {
   return result;
 }
 
-test('registration creates a pending MEMBER without issuing JWTs, even with injected admin fields', async () => {
+test('registration creates a pending GUEST and issues JWTs for read-only guest session, ignoring injected admin fields', async () => {
   let created;
   let consumed = false;
   const db = {
@@ -55,9 +55,7 @@ test('registration creates a pending MEMBER without issuing JWTs, even with inje
     },
     async $transaction(callback) { return callback(this); },
   };
-  const controller = load('controllers/auth.controller.js', db, {
-    '../services/token.service': { generateTokens() { assert.fail('Registration must not issue a token'); } },
-  });
+  const controller = load('controllers/auth.controller.js', db);
   const result = await invoke(controller.register, { body: {
     username: ' applicant ', displayName: ' New Applicant ', password: 'secret',
     email: ' Applicant@Example.com ', phone: '0901234567', verificationToken: 'a'.repeat(64),
@@ -65,14 +63,15 @@ test('registration creates a pending MEMBER without issuing JWTs, even with inje
   } });
   assert.equal(result.status, 201);
   assert.equal(consumed, true);
-  assert.equal(created.role, 'MEMBER');
+  assert.equal(created.role, 'GUEST');
   assert.equal(created.membershipStatus, 'PENDING');
   assert.equal(created.email, 'applicant@example.com');
+  assert.equal(result.payload.user.role, 'GUEST');
   assert.equal(result.payload.user.membershipStatus, 'PENDING');
-  for (const field of ['accessToken', 'refreshToken', 'passwordHash']) {
-    assert.equal(Object.hasOwn(result.payload, field), false);
-    assert.equal(Object.hasOwn(result.payload.user, field), false);
-  }
+  assert.equal(result.payload.accessToken, 'signed-access');
+  assert.equal(result.payload.refreshToken, 'signed-refresh');
+  assert.equal(Object.hasOwn(result.payload, 'passwordHash'), false);
+  assert.equal(Object.hasOwn(result.payload.user, 'passwordHash'), false);
 });
 
 test('reused verification token cannot create an account', async () => {
@@ -91,29 +90,58 @@ test('reused verification token cannot create an account', async () => {
 });
 
 for (const status of ['PENDING', 'REJECTED', 'APPROVED']) {
-  test(`${status} membership is checked for login, refresh and authenticated API access`, async () => {
-    const user = { id: 'applicant', authVersion: 0, passwordHash: 'hash', membershipStatus: status };
+  test(`${status} membership is checked for login, refresh, account, optional and member API access`, async () => {
+    const user = {
+      id: 'applicant',
+      authVersion: 0,
+      passwordHash: 'hash',
+      role: status === 'APPROVED' ? 'MEMBER' : 'GUEST',
+      membershipStatus: status,
+    };
     const db = { user: { async findFirst() { return user; }, async findUnique() { return user; } } };
     const auth = load('controllers/auth.controller.js', db);
     const middleware = load('middleware/auth.middleware.js', db);
     const login = await invoke(auth.login, { body: { username: 'applicant', password: 'secret' } });
     const refresh = await invoke(auth.refresh, { body: { refreshToken: 'old-token' } });
     const access = await invoke(middleware.authenticate, { headers: { authorization: 'Bearer old-token' } });
+    const account = await invoke(middleware.authenticateAccount, { headers: { authorization: 'Bearer old-token' } });
+    const optionalWithToken = await invoke(middleware.optionalAuthenticate, { headers: { authorization: 'Bearer old-token' } });
+
     if (status === 'APPROVED') {
       assert.equal(login.status, 200);
       assert.ok(login.payload.accessToken);
       assert.ok(refresh.payload.accessToken);
       assert.equal(access.nextCalled, true);
+      assert.equal(account.nextCalled, true);
+      assert.equal(optionalWithToken.nextCalled, true);
+    } else if (status === 'PENDING') {
+      assert.equal(login.status, 200);
+      assert.ok(login.payload.accessToken);
+      assert.equal(login.payload.user.role, 'GUEST');
+      assert.ok(refresh.payload.accessToken);
+      assert.equal(account.nextCalled, true);
+      assert.equal(optionalWithToken.nextCalled, true);
+      assert.equal(access.status, 403);
+      assert.equal(access.payload.code, 'MEMBERSHIP_PENDING');
+      assert.equal(access.nextCalled, false);
     } else {
-      for (const result of [login, refresh, access]) {
+      for (const result of [login, refresh, access, account, optionalWithToken]) {
         assert.equal(result.status, 403);
-        assert.equal(result.payload.code, `MEMBERSHIP_${status}`);
+        assert.equal(result.payload.code, 'MEMBERSHIP_REJECTED');
         assert.equal(result.payload.accessToken, undefined);
         assert.equal(result.nextCalled, false);
       }
     }
   });
 }
+
+test('optionalAuthenticate allows anonymous requests with req.user = null', async () => {
+  const middleware = load('middleware/auth.middleware.js', {});
+  const req = { headers: {} };
+  const result = await invoke(middleware.optionalAuthenticate, req);
+  assert.equal(result.nextCalled, true);
+  assert.equal(req.user, null);
+});
 
 test('wrong password does not reveal approval state or issue tokens', async () => {
   const controller = load('controllers/auth.controller.js', {
@@ -132,11 +160,16 @@ test('deleted users cannot refresh old tokens', async () => {
 
 test('only pending applicants are visible in the admin inbox; club roster excludes them', async () => {
   const records = [
-    { id: 'pending', role: 'MEMBER', membershipStatus: 'PENDING', email: 'pending@example.com', phone: '0901234567', displayName: 'Applicant', username: 'pending', createdAt: new Date(), passwordHash: 'private' },
+    { id: 'pending', role: 'GUEST', membershipStatus: 'PENDING', email: 'pending@example.com', phone: '0901234567', displayName: 'Applicant', username: 'pending', createdAt: new Date(), passwordHash: 'private' },
     { id: 'approved', role: 'MEMBER', membershipStatus: 'APPROVED' },
-    { id: 'rejected', role: 'MEMBER', membershipStatus: 'REJECTED' },
+    { id: 'rejected', role: 'GUEST', membershipStatus: 'REJECTED' },
   ];
-  const matches = (record, where) => Object.entries(where).every(([key, value]) => record[key] === value);
+  const matches = (record, where) =>
+    Object.entries(where).every(([key, value]) =>
+      value && typeof value === 'object' && Array.isArray(value.in)
+        ? value.in.includes(record[key])
+        : record[key] === value,
+    );
   const controller = load('controllers/user.controller.js', {
     user: {
       async findMany({ where, select }) {
@@ -158,12 +191,17 @@ test('only pending applicants are visible in the admin inbox; club roster exclud
 });
 
 for (const decision of ['APPROVED', 'REJECTED']) {
-  test(`admin ${decision} decision is atomic, audited and cannot be overwritten by a second review`, async () => {
-    const applicant = { id: 'applicant', role: 'MEMBER', membershipStatus: 'PENDING' };
+  test(`admin ${decision} decision is atomic, audited, updates role when approved, and cannot be overwritten by a second review`, async () => {
+    const applicant = { id: 'applicant', role: 'GUEST', membershipStatus: 'PENDING' };
     const controller = load('controllers/user.controller.js', {
       user: {
         async updateMany({ where, data }) {
-          if (!Object.entries(where).every(([key, value]) => applicant[key] === value)) return { count: 0 };
+          const matchesWhere = Object.entries(where).every(([key, value]) =>
+            value && typeof value === 'object' && Array.isArray(value.in)
+              ? value.in.includes(applicant[key])
+              : applicant[key] === value,
+          );
+          if (!matchesWhere) return { count: 0 };
           Object.assign(applicant, data);
           return { count: 1 };
         },
@@ -172,6 +210,7 @@ for (const decision of ['APPROVED', 'REJECTED']) {
     const req = { params: { userId: 'applicant' }, user: { id: 'admin' }, body: { decision } };
     assert.equal((await invoke(controller.reviewMembershipRequest, req)).status, 200);
     assert.equal(applicant.membershipStatus, decision);
+    assert.equal(applicant.role, decision === 'APPROVED' ? 'MEMBER' : 'GUEST');
     assert.equal(applicant.membershipReviewedBy, 'admin');
     assert.ok(applicant.membershipReviewedAt);
     req.body.decision = decision === 'APPROVED' ? 'REJECTED' : 'APPROVED';
@@ -188,7 +227,7 @@ test('invalid review decisions do not modify the applicant', async () => {
   assert.equal(result.status, 400);
 });
 
-test('all approval routes require authenticated admin access', async () => {
+test('all approval routes require authenticated admin access while /members uses optionalAuthenticate', async () => {
   const routes = [];
   let authentication;
   const middleware = load('middleware/auth.middleware.js', {});
@@ -204,6 +243,8 @@ test('all approval routes require authenticated admin access', async () => {
     '../middleware/auth.middleware': middleware,
   });
   assert.equal(authentication, middleware.authenticate);
+  const membersRoute = routes.find(route => route.route === '/members');
+  assert.equal(membersRoute.handlers[0], middleware.optionalAuthenticate);
   const approvals = routes.filter(route => route.route.startsWith('/membership-requests'));
   assert.equal(approvals.length, 3);
   for (const { handlers } of approvals) {

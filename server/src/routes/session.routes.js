@@ -22,15 +22,17 @@ const {
   deleteGuest,
   recalculatePayments,
 } = require('../controllers/attendance.controller');
-const { authenticate, requireAdmin } = require('../middleware/auth.middleware');
+const { authenticate, optionalAuthenticate, requireAdmin } = require('../middleware/auth.middleware');
 const { createSessionValidation } = require('../middleware/validation.middleware');
 const { computeLimiter } = require('../middleware/security.middleware');
 
-// Tất cả routes đều cần auth
+// Public read-only routes (supports anonymous & GUEST users)
+router.get('/', optionalAuthenticate, getSessions);
+router.get('/:id', optionalAuthenticate, getSession);
+
+// Tất cả routes bên dưới đều cần thành viên chính thức (APPROVED)
 router.use(authenticate);
 
-router.get('/', getSessions);
-router.get('/:id', getSession);
 router.post('/', requireAdmin, createSessionValidation, createSession);
 router.post('/:id/time-slots', addTimeSlot);
 router.put('/:id', requireAdmin, updateSession);

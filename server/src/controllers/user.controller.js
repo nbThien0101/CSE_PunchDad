@@ -9,17 +9,25 @@ const prisma = new PrismaClient();
  */
 const getAllMembers = async (req, res, next) => {
   try {
+    const isApprovedCaller = Boolean(
+      req.user &&
+        req.user.role !== 'GUEST' &&
+        req.user.membershipStatus !== 'PENDING' &&
+        req.user.membershipStatus !== 'REJECTED',
+    );
+    const isAdminCaller = isApprovedCaller && req.user.role === 'ADMIN';
+
     const members = await prisma.user.findMany({
       where: { membershipStatus: 'APPROVED' },
       select: {
         id: true,
         username: true,
-        email: req.user.role === 'ADMIN',
+        email: isAdminCaller,
         displayName: true,
         role: true,
         tier: true,
         isGoalkeeper: true,
-        phone: true,
+        phone: isApprovedCaller,
         avatar: true,
         createdAt: true,
         _count: {
@@ -48,7 +56,7 @@ const getAllMembers = async (req, res, next) => {
 const getMembershipRequests = async (req, res, next) => {
   try {
     const requests = await prisma.user.findMany({
-      where: { membershipStatus: 'PENDING', role: 'MEMBER' },
+      where: { membershipStatus: 'PENDING', role: { in: ['GUEST', 'MEMBER'] } },
       select: {
         id: true, username: true, displayName: true, email: true, phone: true,
         createdAt: true, membershipStatus: true,
@@ -63,7 +71,9 @@ const getMembershipRequests = async (req, res, next) => {
 
 const getMembershipRequestCount = async (req, res, next) => {
   try {
-    const count = await prisma.user.count({ where: { membershipStatus: 'PENDING', role: 'MEMBER' } });
+    const count = await prisma.user.count({
+      where: { membershipStatus: 'PENDING', role: { in: ['GUEST', 'MEMBER'] } },
+    });
     res.json({ count });
   } catch (error) {
     next(error);
@@ -77,8 +87,9 @@ const reviewMembershipRequest = async (req, res, next) => {
       return res.status(400).json({ error: 'Quyết định duyệt không hợp lệ' });
     }
     const result = await prisma.user.updateMany({
-      where: { id: req.params.userId, membershipStatus: 'PENDING', role: 'MEMBER' },
+      where: { id: req.params.userId, membershipStatus: 'PENDING', role: { in: ['GUEST', 'MEMBER'] } },
       data: {
+        ...(decision === 'APPROVED' ? { role: 'MEMBER' } : {}),
         membershipStatus: decision,
         membershipReviewedAt: new Date(),
         membershipReviewedBy: req.user.id,
@@ -529,7 +540,7 @@ const exportMembersExcel = async (req, res, next) => {
         orderBy: [{ role: 'asc' }, { displayName: 'asc' }],
       }),
       prisma.user.findMany({
-        where: { membershipStatus: 'PENDING', role: 'MEMBER' },
+        where: { membershipStatus: 'PENDING', role: { in: ['GUEST', 'MEMBER'] } },
         select: {
           id: true,
           username: true,
