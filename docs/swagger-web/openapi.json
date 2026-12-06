@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "CSE HitDad - Football Club Management API",
-    "version": "1.2.4",
+    "version": "1.3.0",
     "description": "\nTài liệu RESTful API chính thức của hệ thống quản lý câu lạc bộ bóng đá **CSE HitDad**.\n\nTài liệu này bao gồm 2 API Collections trọng tâm:\n1. **User Collection**: Quản lý thành viên CLB, hồ sơ cá nhân, đổi mật khẩu, upload/xóa avatar, mã VietQR cá nhân và quy trình Ban Cán Sự duyệt đơn gia nhập CLB.\n2. **Payment Collection**: Quản lý thu chi tiền sân, đối soát thanh toán PayOS VietQR tự động theo thời gian thực và Webhook xử lý giao dịch.\n\nNgoài ra còn các collection: **System** (health check, alias webhook), **Auth** (đăng ký/đăng nhập/OTP/quên mật khẩu), **Session** (trận đấu & khung giờ), **Vote** (bình chọn), **Team** (chia đội), **Attendance** (điểm danh, khách mời, tính lại tiền sân), **Notification** (push notification cho Android APK & iOS PWA) và **Feedback** (góp ý).\n\n---\n### Hướng dẫn Xác thực (Authentication)\nĐa số các endpoint yêu cầu gửi JWT Access Token trong HTTP Request Header:\n```http\nAuthorization: Bearer <your_access_token>\n```\n- Quyền **GUEST** (Khách / tài khoản `PENDING` chờ duyệt): Chỉ được xem dữ liệu công khai (lịch đá, chi tiết trận đấu, danh sách thành viên ẩn thông tin liên hệ riêng tư); không được bình chọn, điểm danh hay xem thông tin thanh toán/thông báo.\n- Quyền **MEMBER**: Được truy cập các thông tin cá nhân, bình chọn tham gia trận đấu và thanh toán liên quan đến chính mình.\n- Quyền **ADMIN**: Ban Cán Sự có toàn quyền phê duyệt thành viên, cập nhật tier/thủ môn, xuất Excel và cấu hình PayOS.\n    ",
     "contact": {
       "name": "CSE HitDad Tech Team",

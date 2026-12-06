@@ -8,7 +8,7 @@ const swaggerDoc = {
   openapi: '3.0.3',
   info: {
     title: 'CSE HitDad - Football Club Management API',
-    version: '1.2.4',
+    version: '1.3.0',
     description: `
 Tài liệu RESTful API chính thức của hệ thống quản lý câu lạc bộ bóng đá **CSE HitDad**.
 

@@ -2,11 +2,11 @@
 
 # CSE HitDad · Sports Club Management Platform
 
-![Version](https://img.shields.io/badge/version-v1.2.4-blue.svg?style=flat-square)
+![Version](https://img.shields.io/badge/version-v1.3.0-blue.svg?style=flat-square)
 
-**Phiên bản hiện tại: `v1.2.4` — 17/10/2026.** Ứng dụng quản lý câu lạc bộ thể thao: lên lịch, bình chọn khung giờ, điểm danh, chia đội, chia tiền sân và quản lý thành viên.
+**Phiên bản hiện tại: `v1.3.0` — 06/12/2026.** Ứng dụng quản lý câu lạc bộ thể thao: lên lịch, bình chọn khung giờ, điểm danh, chia đội, chia tiền sân, thông báo đẩy và quản lý thành viên.
 
-Bản 1.2.4 tích hợp giao diện gluestack UI mới, luồng admin duyệt thành viên, cải tiến chia đội và bản vá JWT/OTP của **CSE HitDad**. Khi nâng cấp, các phiên đăng nhập cũ và các bước xác thực OTP đang dở sẽ hết hiệu lực. Xem [hướng dẫn phát hành và nâng cấp 1.2.4](docs/releases/v1.2.4.md).
+Bản 1.3.0 đồng bộ giao diện Web theo hệ thống thiết kế HitDad Figma/Mobile, bổ sung chế độ **Khách (chỉ xem)** cho người dùng chưa đăng nhập hoặc đang chờ duyệt, tích hợp **iOS PWA Web Push & hộp thư thông báo**, và tăng cường kiểm tra an toàn mã VietQR PayOS. Xem [hướng dẫn phát hành và nâng cấp 1.3.0](docs/releases/v1.3.0.md).
 
 ## Tính năng hiện tại
 
@@ -313,7 +313,23 @@ Enum `MAYBE` vẫn tồn tại để tương thích dữ liệu cũ; giao diện
 
 ## Lịch sử phiên bản
 
-### `v1.2.4` — 17/10/2026 (phiên bản hiện tại)
+### `v1.3.0` — 06/12/2026 (phiên bản hiện tại)
+
+- **Đồng bộ giao diện Web với Mobile & HitDad Figma Design System**:
+  - Áp dụng bảng màu Royal Cobalt (`#1546C8`) · Navy (`#0A2A6B`) · Sky (`#E9F0FF`) · Crisp Line (`#D3DDF2`) cùng bộ font `Barlow Condensed` (hiển thị) + `Be Vietnam Pro` (UI) qua `hitdad.css`, `HitDadIcons.jsx` và bộ icon SVG Figma.
+  - Đồng bộ bố cục trang Lịch đá, Chi tiết trận đấu, Tạo trận, Thành viên, Hồ sơ, Phản hồi và các modal điểm danh/chia đội/thanh toán.
+- **Chế độ Khách (chỉ xem) & trạng thái chờ Admin duyệt**:
+  - Hỗ trợ xem lịch đá, chi tiết trận và danh sách thành viên công khai ở chế độ Khách (chưa đăng nhập hoặc tài khoản `GUEST` đang `PENDING` sau khi đăng ký OTP).
+  - Bổ sung banner trạng thái Khách, trang Hồ sơ theo 3 trạng thái (Khách tham quan / Khách chờ duyệt với nút kiểm tra trạng thái duyệt / Thành viên chính thức) và ẩn các nút thao tác ghi hoặc thông tin riêng tư theo đúng quyền hạn.
+- **iOS PWA Web Push & Hộp thư thông báo**:
+  - Tích hợp `manifest.webmanifest`, Service Worker `sw.js`, banner hướng dẫn cài đặt PWA trên iOS 16.4+, chuông thông báo (`NotificationBell`), gửi thông báo hàng loạt cho Admin (`AdminBroadcastModal`) và thẻ cài đặt thiết bị trong Hồ sơ (`PushNotificationCard`).
+  - Bảo vệ luồng tải thông báo chỉ chạy khi người dùng là thành viên đã duyệt (`isClubMember`).
+- **An toàn thanh toán VietQR PayOS**:
+  - Bổ sung bộ phân tích EMVCo TLV (`vietqr.js`) kiểm tra tag `54` để phát hiện mã QR cũ bị lệch số tiền, chống race condition khi chuyển khoản và cô lập thông tin người ứng tiền.
+- **Đồng bộ phiên bản & tài liệu**:
+  - Cập nhật đồng bộ `v1.3.0` tại root, `client`, `server`, lockfile, Footer giao diện, OpenAPI/Swagger và [release notes 1.3.0](docs/releases/v1.3.0.md).
+
+### `v1.2.4` — 17/10/2026
 
 - Siết cấu hình và xác thực JWT; phân biệt access/refresh, mặc định access token 15 phút.
 - Thêm `authVersion`, kiểm tra user/phiên khi refresh; thu hồi mọi phiên sau đổi/reset mật khẩu.

@@ -1,4 +1,15 @@
-import { Alert, Badge, Button, Card, Select } from '../components/ui/index.jsx';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  HitDadAvatar,
+  HitDadGuestBanner,
+  HitDadHero,
+  HitDadStatCard,
+  HitDadTierBadge,
+  Select,
+} from '../components/ui/index.jsx';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usersAPI } from '../services/api';
@@ -13,16 +24,8 @@ const TIER_OPTIONS = [
   { value: 'D', label: 'D', color: 'tier-d' },
 ];
 
-const TIER_COLORS = {
-  S: 'tier-s',
-  A: 'tier-a',
-  B: 'tier-b',
-  C: 'tier-c',
-  D: 'tier-d',
-};
-
 export default function Members() {
-  const { user } = useAuth();
+  const { user, isAdmin, isGuest, isPendingApproval } = useAuth();
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -37,8 +40,6 @@ export default function Members() {
   const [requestsError, setRequestsError] = useState('');
   const [reviewingId, setReviewingId] = useState(null);
   const [exporting, setExporting] = useState(false);
-
-  const isAdmin = user?.role === 'ADMIN';
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -221,14 +222,11 @@ export default function Members() {
 
   return (
     <div className="members-page animate-fade-in">
-      <div className="members-header">
-        <div className="members-header-title">
-          <h1 className="page-title">Thành viên câu lạc bộ</h1>
-          <p className="page-subtitle">
-            {stats.total} thành viên · {stats.goalkeepers} thủ môn · {stats.withTier} đã xếp hạng trình độ
-          </p>
-        </div>
-        {isAdmin && (
+      <HitDadHero
+        className="members-header"
+        title="Thành viên câu lạc bộ"
+        subtitle={`${stats.total} thành viên · ${stats.goalkeepers} thủ môn · ${stats.withTier} đã xếp hạng trình độ`}
+        actions={isAdmin && (
           <div className="members-header-actions">
             <Button
               className="btn btn-primary btn-export-excel"
@@ -246,7 +244,9 @@ export default function Members() {
             </Button>
           </div>
         )}
-      </div>
+      />
+
+      {isGuest && <HitDadGuestBanner isPendingApproval={isPendingApproval} />}
 
       {isAdmin && (
         <Card as="section" className="membership-requests card" id="membership-requests" aria-labelledby="membership-requests-title">
@@ -279,26 +279,11 @@ export default function Members() {
 
       {/* Stats */}
       <div className="members-stats">
-        <div className="member-stat">
-          <span className="member-stat-number">{stats.total}</span>
-          <span className="member-stat-label">Tổng cộng</span>
-        </div>
-        <div className="member-stat">
-          <span className="member-stat-number member-stat-admin">{stats.admins}</span>
-          <span className="member-stat-label">Ban cán sự</span>
-        </div>
-        <div className="member-stat">
-          <span className="member-stat-number member-stat-gk">{stats.goalkeepers}</span>
-          <span className="member-stat-label">Thủ môn</span>
-        </div>
-        <div className="member-stat">
-          <span className="member-stat-number member-stat-tier">{stats.withTier}</span>
-          <span className="member-stat-label">Đã xếp tier</span>
-        </div>
-        <div className="member-stat">
-          <span className="member-stat-number member-stat-notier">{stats.noTier}</span>
-          <span className="member-stat-label">Chưa xếp</span>
-        </div>
+        <HitDadStatCard asCard={false} className="member-stat" valueClassName="member-stat-number" labelClassName="member-stat-label" value={stats.total} label="Tổng cộng" />
+        <HitDadStatCard asCard={false} className="member-stat" valueClassName="member-stat-number member-stat-admin" labelClassName="member-stat-label" value={stats.admins} label="Ban cán sự" />
+        <HitDadStatCard asCard={false} className="member-stat" valueClassName="member-stat-number member-stat-gk" labelClassName="member-stat-label" value={stats.goalkeepers} label="Thủ môn" />
+        <HitDadStatCard asCard={false} className="member-stat" valueClassName="member-stat-number member-stat-tier" labelClassName="member-stat-label" value={stats.withTier} label="Đã xếp tier" />
+        <HitDadStatCard asCard={false} className="member-stat" valueClassName="member-stat-number member-stat-notier" labelClassName="member-stat-label" value={stats.noTier} label="Chưa xếp" />
       </div>
 
       {/* Alerts */}
@@ -365,13 +350,12 @@ export default function Members() {
           {filteredMembers.map(member => (
             <Card key={member.id} className="member-card card card-hover" id={`member-${member.id}`}>
               <div className="member-card-top">
-                <div className="member-avatar-large">
-                  {member.avatar ? (
-                    <img src={member.avatar} alt={member.displayName} className="member-avatar-img" />
-                  ) : (
-                    member.displayName?.[0]?.toUpperCase()
-                  )}
-                </div>
+                <HitDadAvatar
+                  src={member.avatar}
+                  name={member.displayName}
+                  className="member-avatar-large"
+                  imgClassName="member-avatar-img"
+                />
                 <div className="member-card-info">
                   <h3 className="member-name">{member.displayName}</h3>
                   <span className="member-username">@{member.username}</span>
@@ -384,13 +368,11 @@ export default function Members() {
                         🧤 Thủ môn
                       </Badge>
                     )}
-                    {member.tier ? (
-                      <Badge className={`badge member-tier-badge ${TIER_COLORS[member.tier] || ''}`}>
-                        Tier {member.tier}
-                      </Badge>
-                    ) : (
-                      <Badge className="badge member-tier-badge tier-none">Chưa xếp hạng</Badge>
-                    )}
+                    <HitDadTierBadge
+                      tier={member.tier}
+                      prefix={member.tier ? 'Tier ' : ''}
+                      fallback="Chưa xếp hạng"
+                    />
                   </div>
                 </div>
               </div>

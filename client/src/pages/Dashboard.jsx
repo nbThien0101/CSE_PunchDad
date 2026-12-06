@@ -1,4 +1,4 @@
-import { Alert, Button, Card } from '../components/ui/index.jsx';
+import { Alert, Button, HitDadGuestBanner, HitDadHero, HitDadStatCard } from '../components/ui/index.jsx';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -7,7 +7,7 @@ import SessionCard from '../components/SessionCard/SessionCard';
 import './Dashboard.css';
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, isAdmin, isClubMember, isGuest, isPendingApproval } = useAuth();
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
@@ -69,12 +69,15 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard animate-fade-in">
-      <div className="dashboard-header">
-        <div>
-          <h1 className="page-title">Xin chào, {user?.displayName}</h1>
-          <p className="page-subtitle">Quản lý lịch thi đấu và hoạt động của CLB</p>
-        </div>
-        {user?.role === 'ADMIN' && (
+      <HitDadHero
+        className="dashboard-header"
+        title={user?.displayName ? `Xin chào, ${user.displayName}` : 'Xin chào, Khách'}
+        subtitle={
+          isGuest
+            ? 'Đang xem lịch thi đấu của CLB (Chế độ Khách chỉ xem)'
+            : 'Quản lý lịch thi đấu và hoạt động của CLB'
+        }
+        actions={isAdmin && (
           <Link to="/sessions/new" className="btn btn-primary" id="btn-new-session">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}>
               <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -83,26 +86,16 @@ export default function Dashboard() {
             Tạo trận đấu
           </Link>
         )}
-      </div>
+      />
+
+      {isGuest && <HitDadGuestBanner isPendingApproval={isPendingApproval} />}
 
       {/* Stats Cards */}
       <div className="stats-grid">
-        <Card className="stat-card stat-total">
-          <span className="stat-number">{stats.total}</span>
-          <span className="stat-label">Tổng trận đấu</span>
-        </Card>
-        <Card className="stat-card stat-voting">
-          <span className="stat-number">{stats.voting}</span>
-          <span className="stat-label">Đang vote</span>
-        </Card>
-        <Card className="stat-card stat-confirmed">
-          <span className="stat-number">{stats.confirmed}</span>
-          <span className="stat-label">Đã đủ người</span>
-        </Card>
-        <Card className="stat-card stat-booked">
-          <span className="stat-number">{stats.booked}</span>
-          <span className="stat-label">Đã đặt sân</span>
-        </Card>
+        <HitDadStatCard className="stat-card stat-total" valueClassName="stat-number" labelClassName="stat-label" value={stats.total} label="Tổng trận đấu" />
+        <HitDadStatCard className="stat-card stat-voting" valueClassName="stat-number" labelClassName="stat-label" value={stats.voting} label="Đang vote" />
+        <HitDadStatCard className="stat-card stat-confirmed" valueClassName="stat-number" labelClassName="stat-label" value={stats.confirmed} label="Đã đủ người" />
+        <HitDadStatCard className="stat-card stat-booked" valueClassName="stat-number" labelClassName="stat-label" value={stats.booked} label="Đã đặt sân" />
       </div>
 
       {error && (
@@ -150,7 +143,7 @@ export default function Dashboard() {
           <p>
             {filter !== 'all'
               ? 'Không tìm thấy trận đấu với bộ lọc này'
-              : user?.role === 'ADMIN'
+              : isAdmin
                 ? 'Tạo trận đấu đầu tiên để bắt đầu sinh hoạt cùng CLB!'
                 : 'Chờ ban cán sự tạo lịch thi đấu mới nhé!'
             }
@@ -162,8 +155,8 @@ export default function Dashboard() {
             <SessionCard
               key={session.id}
               session={session}
-              currentUser={user}
-              onVote={handleVote}
+              currentUser={isClubMember ? user : null}
+              onVote={isClubMember ? handleVote : undefined}
             />
           ))}
         </div>

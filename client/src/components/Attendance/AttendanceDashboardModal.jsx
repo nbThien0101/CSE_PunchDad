@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Input, Select } from '../ui/index.jsx';
+import { Alert, Button, Card, HitDadAvatar, HitDadModalHeader, HitDadTierBadge, Input, Select } from '../ui/index.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { attendanceAPI, usersAPI } from '../../services/api';
 import Modal from '../Modal/Modal';
@@ -289,19 +289,13 @@ export default function AttendanceDashboardModal({
       className="attendance-modal-wrapper" overlayClassName="attendance-overlay">
       <Card className="attendance-modal-card animate-scale-up" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        <div className="attendance-modal-header">
-        <div className="attendance-header-top">
-          <div className="attendance-title-area">
-            <h2 className="attendance-title">
-              <span>📋</span> Điểm Danh Trên Sân
-            </h2>
-            <p className="attendance-subtitle">
-              {session.startTime} - {session.endTime} · {session.location}
-            </p>
-          </div>
-
-          <div className="attendance-header-actions">
-            {/* Nút Chốt danh sách vote */}
+        <HitDadModalHeader
+          className="attendance-modal-header"
+          title={<><span>📋</span> Điểm Danh Trên Sân</>}
+          titleClassName="attendance-title"
+          subtitle={`${session.startTime} - ${session.endTime} · ${session.location}`}
+          subtitleClassName="attendance-subtitle"
+          actions={(
             <Button
               className={`btn-lock-toggle ${isLocked ? 'is-locked' : 'is-unlocked'}`}
               onClick={handleToggleLockVote}
@@ -315,13 +309,12 @@ export default function AttendanceDashboardModal({
                 <>🔓 <span>Chốt vote</span></>
               )}
             </Button>
-
-            <Button className="attendance-close-btn" onClick={onClose} disabled={busy} id="btn-close-attendance-modal" aria-label="Đóng">
-              ✕
-            </Button>
-          </div>
-        </div>
-      </div>
+          )}
+          onClose={onClose}
+          closeDisabled={busy}
+          closeId="btn-close-attendance-modal"
+          closeClassName="attendance-close-btn"
+        />
 
       {/* Compact Stats Bar (Horizontal Chips) */}
       <div className="attendance-stats-bar">
@@ -491,21 +484,15 @@ export default function AttendanceDashboardModal({
                       className={`roster-card ${vote.isCheckedIn ? 'is-checked-in' : ''} ${vote.status === 'DECLINE' ? 'is-declined' : ''}`}
                     >
                       <div className="roster-card-left">
-                        <div className="roster-avatar">
-                          {vote.user?.avatar ? (
-                            <img src={vote.user.avatar} alt={vote.user.displayName} />
-                          ) : (
-                            vote.user?.displayName?.[0] || '?'
-                          )}
-                        </div>
+                        <HitDadAvatar
+                          src={vote.user?.avatar}
+                          name={vote.user?.displayName}
+                          className="roster-avatar"
+                        />
                         <div className="roster-player-meta">
                           <span className="roster-player-name">{vote.user?.displayName}</span>
                           <div className="roster-tags">
-                            {vote.user?.tier && (
-                              <Badge className={`badge member-tier-badge tier-${vote.user.tier.toLowerCase()}`} style={{ fontSize: '0.62rem', padding: '1px 4px' }}>
-                                {vote.user.tier}
-                              </Badge>
-                            )}
+                            {vote.user?.tier && <HitDadTierBadge tier={vote.user.tier} />}
                             <details className="attendance-player-options">
                               <summary>Tùy chọn</summary>
                               <Button type="button" className="attendance-edit-vote" disabled={busy} onClick={() => {
@@ -661,15 +648,15 @@ export default function AttendanceDashboardModal({
                       className={`guest-card ${guest.status === 'PLAYING' ? 'is-playing' : 'is-reserve'}`}
                     >
                       <div className="guest-card-left">
-                        <div className="roster-avatar" style={{ background: '#f1f5f9' }}>
-                          {guest.name?.[0]?.toUpperCase()}
-                        </div>
+                        <HitDadAvatar
+                          name={guest.name}
+                          className="roster-avatar"
+                          style={{ background: '#f1f5f9' }}
+                        />
                         <div className="guest-card-meta">
                           <div className="guest-name-row">
                             <strong className="guest-display-name">{guest.name}</strong>
-                            <Badge className={`badge member-tier-badge tier-${guest.tier?.toLowerCase()}`} style={{ fontSize: '0.62rem', padding: '1px 4px' }}>
-                              Tier {guest.tier}
-                            </Badge>
+                            <HitDadTierBadge tier={guest.tier} prefix={guest.tier ? 'Tier ' : ''} />
                             {guest.isGoalkeeper && <span className="attendance-gk-label">🧤 GK</span>}
                           </div>
                           <details className="attendance-player-options">

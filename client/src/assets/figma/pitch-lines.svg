@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="390" height="300" viewBox="0 0 390 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Pitch lines" opacity="0.16">
+<path id="Vector" d="M300 0V300" stroke-width="2" stroke="white"/>
+<path id="Vector_2" d="M370 150C370 188.66 338.66 220 300 220C261.34 220 230 188.66 230 150C230 111.34 261.34 80 300 80C338.66 80 370 111.34 370 150Z" stroke-width="2" stroke="white"/>
+<path id="Vector_3" d="M300 154C302.209 154 304 152.209 304 150C304 147.791 302.209 146 300 146C297.791 146 296 147.791 296 150C296 152.209 297.791 154 300 154Z" fill="white"/>
+</g>
+</svg>

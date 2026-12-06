@@ -1,6 +1,6 @@
-import { Alert, Button, Card, Input } from '../components/ui/index.jsx';
+import { Alert, Button, Card, HitDadAuthHeader, Input } from '../components/ui/index.jsx';
 import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../services/api';
 import './Auth.css';
@@ -18,14 +18,15 @@ export default function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [verificationToken, setVerificationToken] = useState('');
-  const [registrationComplete, setRegistrationComplete] = useState(false);
+  const [registeredResult, setRegisteredResult] = useState(null);
 
   // OTP state
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [countdown, setCountdown] = useState(0);
   const otpRefs = useRef([]);
 
-  const { register } = useAuth();
+  const { register, completeSession } = useAuth();
+  const navigate = useNavigate();
 
   // Countdown timer
   useEffect(() => {
@@ -210,7 +211,7 @@ export default function Register() {
       }
 
       // Step 2: Register với verificationToken
-      await register({
+      const result = await register({
         username: form.username.trim(),
         password: form.password,
         displayName: form.displayName.trim(),
@@ -219,7 +220,7 @@ export default function Register() {
         verificationToken: token,
       });
 
-      setRegistrationComplete(true);
+      setRegisteredResult(result);
     } catch (err) {
       setError(err.message || 'Đăng ký thất bại');
     } finally {
@@ -227,17 +228,48 @@ export default function Register() {
     }
   };
 
-  if (registrationComplete) {
+  if (registeredResult) {
+    const enterGuestApp = () => {
+      if (registeredResult.user && registeredResult.accessToken && registeredResult.refreshToken) {
+        completeSession(registeredResult.user, {
+          accessToken: registeredResult.accessToken,
+          refreshToken: registeredResult.refreshToken,
+        });
+      }
+      navigate('/');
+    };
+
     return (
       <div className="auth-page">
         <Card className="auth-card animate-slide-up">
-          <div className="auth-header">
-            <img src="/logo.svg" width="88" height="88" alt="CSE HitDad" className="auth-logo-img" />
-            <h1 className="auth-title">Đang chờ admin duyệt</h1>
-            <p className="auth-subtitle">Đăng ký thành công. Admin đã nhận được yêu cầu và thông tin của bạn.</p>
+          <HitDadAuthHeader
+            title="Đã tạo tài khoản Khách"
+            subtitle="Tài khoản đang ở vai trò Khách (chỉ xem) chờ Admin duyệt"
+          />
+          <div className="auth-register-summary">
+            <div className="auth-register-summary-row">
+              <span>Tài khoản</span>
+              <strong>@{registeredResult.user?.username || form.username.trim()}</strong>
+            </div>
+            <div className="auth-register-summary-row">
+              <span>Vai trò hiện tại</span>
+              <span className="badge badge-pending">Khách (Chờ Admin duyệt)</span>
+            </div>
+            <p className="auth-register-summary-note">
+              {registeredResult.message || 'Bạn có thể xem lịch đá và danh sách thành viên trong lúc chờ Admin phê duyệt.'}
+            </p>
           </div>
-          <p>Bạn có thể đăng nhập và vào CLB sau khi admin chấp thuận yêu cầu tham gia.</p>
-          <Link to="/login" className="btn btn-primary" style={{ marginTop: '1rem' }}>Về trang đăng nhập</Link>
+          <Button
+            type="button"
+            className="btn btn-primary btn-lg btn-block"
+            onClick={enterGuestApp}
+            id="btn-enter-guest-mode"
+          >
+            Vào ứng dụng (Chế độ Khách)
+          </Button>
+          <p className="auth-switch" style={{ marginTop: 14 }}>
+            <Link to="/login">Quay về trang đăng nhập</Link>
+          </p>
         </Card>
       </div>
     );
@@ -246,11 +278,10 @@ export default function Register() {
   return (
     <div className="auth-page">
       <Card className="auth-card animate-slide-up">
-        <div className="auth-header">
-          <img src="/logo.svg" width="88" height="88" alt="CSE HitDad" className="auth-logo-img" />
-          <h1 className="auth-title">Tạo tài khoản</h1>
-          <p className="auth-subtitle">Tham gia CLB CSE HitDad</p>
-        </div>
+        <HitDadAuthHeader
+          title="Tạo tài khoản"
+          subtitle="Tham gia CLB CSE HitDad"
+        />
 
         {/* Step Indicator */}
         <div className="step-indicator">

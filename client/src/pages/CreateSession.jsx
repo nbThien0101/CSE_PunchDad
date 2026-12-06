@@ -1,4 +1,4 @@
-import { Alert, Button, Input } from '../components/ui/index.jsx';
+import { Alert, Button, HitDadHero, Input } from '../components/ui/index.jsx';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { sessionsAPI } from '../services/api';
@@ -88,10 +88,11 @@ export default function CreateSession() {
         Quay lại
       </Button>
 
-      <div className="create-header">
-        <h1 className="page-title">Tạo trận đấu mới</h1>
-        <p className="page-subtitle">Khởi tạo lịch thi đấu và mở bình chọn cho các thành viên CLB</p>
-      </div>
+      <HitDadHero
+        className="create-header"
+        title="Tạo trận đấu mới"
+        subtitle="Khởi tạo lịch thi đấu và mở bình chọn cho các thành viên CLB"
+      />
 
       {error && (
         <Alert className="alert alert-error">

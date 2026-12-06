@@ -5,6 +5,7 @@ import HitDadUIProvider from '../src/components/ui/Provider';
 import Modal from '../src/components/Modal/Modal';
 import '../src/index.css';
 import '../src/components/ui/theme.css';
+import '../src/components/ui/hitdad.css';
 
 function Controls() {
   const [result, setResult] = useState('Chưa gửi form');

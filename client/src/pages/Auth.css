@@ -1,47 +1,46 @@
 /* ==========================================
-   Auth Pages (Login / Register)
+   HitDad Auth Pages (Login, Register, ForgotPassword)
+   Figma 00a / 00b: #F4F7FC surface + #1546C8 Pitch-lines hero + crisp flat inputs
    ========================================== */
 .auth-page {
   min-height: 100vh;
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
-  padding: var(--space-6);
-  background:
-    radial-gradient(ellipse at 20% 50%, rgba(59, 91, 255, 0.08) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 20%, rgba(238, 90, 36, 0.06) 0%, transparent 50%),
-    var(--bg-primary);
+  padding: 28px 16px;
+  background: var(--hd-auth-bg);
 }
 
 .auth-card {
   width: 100%;
   max-width: 460px;
-  background: var(--bg-card);
-  border-radius: var(--radius-xl);
-  padding: var(--space-10);
-  box-shadow: var(--shadow-xl);
-  border: 1px solid var(--border-color);
+  margin: auto;
+  background: var(--hd-white);
+  border: 1.5px solid var(--hd-line);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(10, 42, 107, 0.14);
 }
 
 .auth-header {
-  text-align: center;
-  margin-bottom: var(--space-6);
+  text-align: left;
+  padding: 28px 28px 24px;
+  border-radius: 0;
+  margin-bottom: 0;
 }
 
 .auth-icon {
-  font-size: 2.5rem;
-  display: block;
-  margin-bottom: var(--space-4);
+  display: none;
 }
 
 .auth-logo-img {
-  width: 88px;
-  height: 88px;
+  width: 68px;
+  height: 68px;
   object-fit: contain;
-  margin: 0 auto var(--space-4);
   display: block;
-  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.22));
-  transition: transform var(--transition-base);
+  margin-bottom: 14px;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.28));
+  transition: transform 0.2s var(--ease-out);
 }
 
 .auth-logo-img:hover {
@@ -49,22 +48,53 @@
 }
 
 .auth-title {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--hd-white);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
 }
 
 .auth-subtitle {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  margin-top: var(--space-1);
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.45;
+  margin: 0;
 }
 
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: 16px;
+  padding: 24px 28px 18px;
+}
+
+.auth-card > .auth-switch,
+.auth-card > .otp-section,
+.auth-card > .auth-pending-actions,
+.auth-card > .alert {
+  margin-left: 28px;
+  margin-right: 28px;
+}
+
+.auth-card > .alert {
+  margin-top: 20px;
+}
+
+.auth-card > p.text-muted {
+  padding: 18px 28px 0;
+  color: var(--hd-ink-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.auth-card .btn-primary {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 0.9375rem;
 }
 
 .password-input-wrapper {
@@ -74,112 +104,123 @@
 }
 
 .password-input-wrapper .password-input {
+  padding-right: 44px;
   width: 100%;
-  padding-right: 42px;
 }
 
 .password-toggle-btn {
   position: absolute;
   right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
   background: none;
   border: none;
-  padding: 4px;
-  color: var(--text-muted);
   cursor: pointer;
+  padding: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
-  transition: color var(--transition-fast);
+  color: var(--hd-ink-2);
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .password-toggle-btn:hover {
-  color: var(--text-primary);
+  color: var(--hd-blue);
+  background-color: var(--hd-sky);
 }
 
 .auth-form .alert {
-  margin-bottom: 0;
+  margin-bottom: 4px;
 }
 
 .auth-switch {
   text-align: center;
-  margin-top: var(--space-6);
-  font-size: 0.875rem;
-  color: var(--text-secondary);
+  padding: 12px 28px 26px;
+  font-size: 0.85rem;
+  color: var(--hd-ink-2);
+  margin-top: 0;
+}
+
+.auth-switch:not(:last-child) {
+  padding-bottom: 8px;
 }
 
 .auth-switch a {
+  color: var(--hd-blue);
   font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
 }
 
 .text-muted {
-  color: var(--text-muted);
-  font-weight: 400;
+  color: var(--hd-ink-2);
+  font-size: 0.85rem;
 }
 
 /* ==========================================
-   Step Indicator
+   Step Progress Indicator
    ========================================== */
 .step-indicator {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0;
-  margin-bottom: var(--space-2);
+  margin: 22px 28px 4px;
+  padding: 0 24px;
 }
 
 .step-dot {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  background: var(--gray-200);
-  color: var(--text-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--hd-sky);
+  color: var(--hd-ink-2);
+  font-size: 0.78rem;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.8rem;
-  font-weight: 700;
-  transition: all var(--duration-normal) var(--ease-out);
+  transition: all 0.25s var(--ease-out);
   flex-shrink: 0;
+  border: 1.5px solid var(--hd-line);
 }
 
 .step-dot.active {
-  background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
-  color: white;
-  box-shadow: 0 2px 8px rgba(59, 91, 255, 0.3);
+  background: var(--hd-blue);
+  border-color: var(--hd-blue);
+  color: var(--hd-white);
+  box-shadow: 0 0 0 4px rgba(21, 70, 200, 0.14);
 }
 
 .step-line {
-  width: 60px;
-  height: 3px;
-  background: var(--gray-200);
-  border-radius: 2px;
-  transition: all var(--duration-normal) var(--ease-out);
+  flex: 1;
+  height: 2px;
+  background: var(--hd-line);
+  margin: 0 8px;
+  transition: background 0.25s;
 }
 
 .step-line.active {
-  background: linear-gradient(90deg, var(--primary-500), var(--primary-400));
+  background: var(--hd-blue);
 }
 
 .step-labels {
   display: flex;
-  justify-content: center;
-  gap: var(--space-10);
-  margin-bottom: var(--space-6);
+  justify-content: space-between;
+  margin: 6px 28px 0;
+  padding: 0 12px;
 }
 
 .step-labels span {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  transition: color var(--duration-fast);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--hd-ink-2);
+  transition: color 0.2s;
 }
 
 .step-labels span.active {
-  color: var(--primary-600);
-  font-weight: 600;
+  color: var(--hd-blue);
 }
 
 /* ==========================================
@@ -188,124 +229,182 @@
 .otp-section {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-6);
+  gap: 16px;
+  padding: 20px 0;
 }
 
 .otp-email-display {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  background: var(--primary-50);
-  border: 1px solid rgba(59, 91, 255, 0.12);
-  border-radius: var(--radius-md);
-  width: 100%;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--hd-sky);
+  border: 1.5px solid var(--hd-line);
+  border-radius: 14px;
 }
 
 .otp-email-icon {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   flex-shrink: 0;
 }
 
 .otp-email-text {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.78rem;
+  color: var(--hd-ink-2);
 }
 
 .otp-email-address {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  color: var(--hd-navy);
   font-weight: 600;
-  color: var(--primary-700);
-  margin: 2px 0 0;
   word-break: break-all;
 }
 
-/* OTP Input Boxes */
 .otp-inputs {
   display: flex;
-  gap: var(--space-2);
   justify-content: center;
+  gap: 8px;
+  margin: 4px 0;
 }
 
 .otp-input {
-  width: 48px;
-  height: 56px;
+  width: 46px;
+  height: 54px;
   text-align: center;
-  font-size: 1.4rem;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
   font-weight: 700;
-  font-family: 'Courier New', monospace;
-  border: 2px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-primary);
+  border: 1.5px solid var(--hd-line);
+  border-radius: 12px;
+  background: var(--hd-white);
+  color: var(--hd-navy);
+  transition: all 0.2s var(--ease-out);
   outline: none;
-  transition: all var(--duration-fast) var(--ease-out);
-  caret-color: var(--primary-500);
 }
 
 .otp-input:focus {
-  border-color: var(--primary-500);
-  box-shadow: 0 0 0 3px rgba(59, 91, 255, 0.15);
-  transform: translateY(-2px);
+  border-color: var(--hd-blue);
+  box-shadow: 0 0 0 3px rgba(21, 70, 200, 0.14);
+  transform: translateY(-1px);
 }
 
 .otp-input.filled {
-  border-color: var(--primary-400);
-  background: var(--primary-50);
+  border-color: var(--hd-blue);
+  background: var(--hd-selected);
+  color: var(--hd-blue);
 }
 
-/* OTP Resend */
 .otp-resend {
   text-align: center;
 }
 
 .otp-countdown {
-  font-size: 0.85rem;
-  color: var(--text-muted);
+  font-size: 0.8rem;
+  color: var(--hd-ink-2);
 }
 
 .otp-countdown strong {
-  color: var(--primary-600);
-  font-weight: 700;
+  color: var(--hd-blue);
 }
 
-/* OTP Actions */
 .otp-actions {
   display: flex;
-  gap: var(--space-3);
+  gap: 12px;
   align-items: center;
+  margin-top: 4px;
 }
 
-/* ==========================================
-   Responsive
-   ========================================== */
-@media (max-width: 480px) {
+.auth-guest-row {
+  margin: 4px 28px 22px;
+  text-align: center;
+}
+
+.auth-guest-link {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--hd-ink-2);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 10px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.auth-guest-link:hover {
+  color: var(--hd-blue);
+  background: var(--hd-sky);
+}
+
+.auth-register-summary {
+  background: var(--hd-sky);
+  border: 1.5px solid var(--hd-line);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-register-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--hd-ink-2);
+}
+
+.auth-register-summary-row strong {
+  color: var(--hd-navy);
+}
+
+.auth-register-summary-note {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--hd-ink-2);
+}
+
+@media (max-width: 768px) {
+  .auth-page {
+    padding: 0;
+    align-items: stretch;
+  }
+
   .auth-card {
-    padding: var(--space-6);
-    border-radius: var(--radius-lg);
+    max-width: 100%;
+    min-height: 100vh;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    background: var(--hd-auth-bg);
   }
 
+  .auth-header {
+    padding: 36px 24px 28px;
+  }
+
+  .auth-form {
+    padding: 24px 20px 14px;
+  }
+
+  .auth-switch {
+    padding: 12px 20px 32px;
+  }
+}
+
+@media (max-width: 480px) {
   .otp-input {
-    width: 40px;
+    width: 42px;
     height: 48px;
-    font-size: 1.2rem;
+    font-size: 1.4rem;
   }
 
-  .otp-actions {
-    flex-direction: column;
-  }
-
-  .otp-actions .btn {
-    width: 100%;
-  }
-
-  .step-line {
-    width: 40px;
-  }
-
-  .step-labels {
-    gap: var(--space-8);
+  .otp-inputs {
+    gap: 6px;
   }
 }

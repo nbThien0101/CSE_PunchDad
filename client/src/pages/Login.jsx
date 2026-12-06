@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Input } from '../components/ui/index.jsx';
+import { Alert, Button, Card, HitDadAuthHeader, Input } from '../components/ui/index.jsx';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -31,11 +31,10 @@ export default function Login() {
   return (
     <div className="auth-page">
       <Card className="auth-card animate-slide-up">
-        <div className="auth-header">
-          <img src="/logo.svg" width="88" height="88" alt="CSE HitDad" className="auth-logo-img" />
-          <h1 className="auth-title">Chào mừng trở lại!</h1>
-          <p className="auth-subtitle">Đăng nhập vào CSE HitDad</p>
-        </div>
+        <HitDadAuthHeader
+          title="Chào mừng trở lại!"
+          subtitle="Đăng nhập vào CSE HitDad"
+        />
 
         {error && (
           <Alert className="alert alert-error">
@@ -118,6 +117,12 @@ export default function Login() {
         <p className="auth-switch">
           Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>
         </p>
+
+        <div className="auth-guest-row">
+          <Link to="/" className="auth-guest-link" id="btn-continue-guest">
+            Tiếp tục xem với tư cách Khách →
+          </Link>
+        </div>
       </Card>
     </div>
   );

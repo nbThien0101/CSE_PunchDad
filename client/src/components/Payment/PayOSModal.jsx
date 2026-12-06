@@ -1,43 +1,99 @@
-import { Alert, Button, Card } from '../ui/index.jsx';
+import { Alert, Button, Card, HitDadModalHeader } from '../ui/index.jsx';
 import { useState, useEffect, useRef } from 'react';
 import Modal from '../Modal/Modal';
-import { paymentsAPI } from '../../services/api';
+import { paymentsAPI, usersAPI } from '../../services/api';
+import { hasMatchingQrAmount } from '../../utils/vietqr';
 import './PayOSModal.css';
 
 export default function PayOSModal({ payment, session, onClose, onSuccess }) {
   const [loading, setLoading] = useState(true);
   const [payData, setPayData] = useState(null);
+  const [fallbackQrImage, setFallbackQrImage] = useState(null);
+  const [staleQrNotice, setStaleQrNotice] = useState('');
   const [error, setError] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [copiedKey, setCopiedKey] = useState('');
   const [checkingManual, setCheckingManual] = useState(false);
 
   const pollIntervalRef = useRef(null);
+  const mountedRef = useRef(true);
+  const requestEpochRef = useRef(0);
+
+  const clearPoll = () => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
+    }
+  };
 
   useEffect(() => {
-    if (!payment?.id) return;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      requestEpochRef.current += 1;
+      clearPoll();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!payment?.id) return undefined;
     initPaymentLink();
 
     return () => {
-      if (pollIntervalRef.current) {
-        clearInterval(pollIntervalRef.current);
-      }
+      requestEpochRef.current += 1;
+      clearPoll();
     };
-  }, [payment?.id]);
+  }, [payment?.id, payment?.amount]);
 
-  // Khởi tạo link thanh toán PayOS
+  // Khởi tạo link thanh toán PayOS (kèm kiểm tra QR cũ lệch số tiền & race guard)
   const initPaymentLink = async () => {
+    const epoch = ++requestEpochRef.current;
+    const expectedAmount = Math.round(Number(payment?.amount || 0));
+    const payerId = session?.payer?.id || session?.payerId;
+
+    clearPoll();
     setLoading(true);
     setError('');
+    setPayData(null);
+    setFallbackQrImage(null);
+    setStaleQrNotice('');
+
     try {
       const res = await paymentsAPI.createPayOSLink(payment.id);
+      if (!mountedRef.current || requestEpochRef.current !== epoch) return;
 
       if (res?.error) {
         throw new Error(res.error);
       }
 
-      if (res.status === 'CONFIRMED') {
+      if (res.status === 'CONFIRMED' || res.payment?.status === 'CONFIRMED') {
         handlePaidSuccess();
+        return;
+      }
+
+      const amountMismatch =
+        (res?.amount != null && expectedAmount > 0 && Math.round(Number(res.amount)) !== expectedAmount) ||
+        (res?.qrCode && !hasMatchingQrAmount(res.qrCode, expectedAmount));
+
+      if (amountMismatch) {
+        let staticQr = null;
+        if (payerId) {
+          try {
+            const qrRes = await usersAPI.getQRCode(payerId);
+            if (!mountedRef.current || requestEpochRef.current !== epoch) return;
+            staticQr = qrRes?.qrCodeImage || null;
+          } catch {
+            staticQr = null;
+          }
+        }
+        if (!mountedRef.current || requestEpochRef.current !== epoch) return;
+
+        setFallbackQrImage(staticQr);
+        setStaleQrNotice(
+          staticQr
+            ? `Cổng PayOS trả về mã theo số tiền cũ. Đang hiển thị QR cá nhân của người ứng tiền để bạn chuyển đúng ${expectedAmount.toLocaleString('vi-VN')}đ.`
+            : `Cổng PayOS trả về mã theo số tiền cũ. Vui lòng chuyển khoản thủ công đúng ${expectedAmount.toLocaleString('vi-VN')}đ cho người ứng tiền và bấm "Báo đã chuyển".`,
+        );
         return;
       }
 
@@ -48,35 +104,41 @@ export default function PayOSModal({ payment, session, onClose, onSuccess }) {
       setPayData(res);
 
       // Bắt đầu polling kiểm tra trạng thái mỗi 2.5 giây
-      startPolling(payment.id);
+      startPolling(payment.id, epoch);
     } catch (err) {
+      if (!mountedRef.current || requestEpochRef.current !== epoch) return;
       console.error('Init PayOS Error:', err);
       setError(err?.message || 'Không thể tạo link thanh toán PayOS. Vui lòng kiểm tra cấu hình PayOS trên server.');
     } finally {
-      setLoading(false);
+      if (mountedRef.current && requestEpochRef.current === epoch) {
+        setLoading(false);
+      }
     }
   };
 
   // Polling kiểm tra trạng thái giao dịch
-  const startPolling = (paymentId) => {
-    if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+  const startPolling = (paymentId, epoch) => {
+    clearPoll();
 
     pollIntervalRef.current = setInterval(async () => {
       try {
         const res = await paymentsAPI.getPayOSStatus(paymentId);
+        if (!mountedRef.current || requestEpochRef.current !== epoch) return;
         if (res.status === 'CONFIRMED' || res.isPaid) {
           handlePaidSuccess();
         }
-      } catch (err) {
+      } catch {
         // Silent poll error
       }
     }, 2500);
   };
 
   const handlePaidSuccess = () => {
-    if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+    clearPoll();
+    if (!mountedRef.current) return;
     setIsSuccess(true);
     setTimeout(() => {
+      if (!mountedRef.current) return;
       if (onSuccess) onSuccess();
       if (onClose) onClose();
     }, 2500);
@@ -84,29 +146,38 @@ export default function PayOSModal({ payment, session, onClose, onSuccess }) {
 
   // Nút kiểm tra thủ công
   const handleCheckManual = async () => {
+    const epoch = requestEpochRef.current;
     setCheckingManual(true);
     try {
       const res = await paymentsAPI.getPayOSStatus(payment.id);
+      if (!mountedRef.current || requestEpochRef.current !== epoch) return;
       if (res.status === 'CONFIRMED' || res.isPaid) {
         handlePaidSuccess();
       } else {
         alert('Hệ thống chưa nhận được tiền từ ngân hàng. Nếu bạn vừa chuyển, vui lòng đợi 5-10 giây để ngân hàng xử lý nhé!');
       }
     } catch (err) {
+      if (!mountedRef.current || requestEpochRef.current !== epoch) return;
       alert('Lỗi kiểm tra: ' + (err.message || 'Không thể kết nối'));
     } finally {
-      setCheckingManual(false);
+      if (mountedRef.current && requestEpochRef.current === epoch) {
+        setCheckingManual(false);
+      }
     }
   };
 
   const handleCopy = (text, key) => {
+    if (!text) return;
     navigator.clipboard.writeText(text);
     setCopiedKey(key);
-    setTimeout(() => setCopiedKey(''), 2000);
+    setTimeout(() => {
+      if (mountedRef.current) setCopiedKey('');
+    }, 2000);
   };
 
   // Tạo URL ảnh VietQR chuẩn
   const getVietQRImageUrl = () => {
+    if (fallbackQrImage) return fallbackQrImage;
     if (!payData) return '';
     if (payData.qrCode && (payData.qrCode.startsWith('data:image') || payData.qrCode.startsWith('http'))) {
       return payData.qrCode;
@@ -122,24 +193,25 @@ export default function PayOSModal({ payment, session, onClose, onSuccess }) {
     return `https://api.vietqr.io/image/${bin}-${acc}-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(desc)}&accountName=${encodeURIComponent(name)}`;
   };
 
+  const displayAmount = Math.round(Number(staleQrNotice ? payment.amount : (payData?.amount || payment.amount)));
+  const payeeDisplayName = payData?.accountName || session?.payer?.displayName || 'Người ứng tiền';
+  const qrImageUrl = getVietQRImageUrl();
+
   return (
     <Modal isOpen={true} onClose={onClose} closeOnBackdrop={!isSuccess}>
       <Card className="payos-modal-card animate-scale-up" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        <div className="payos-modal-header">
-          <div>
-            <span className="payos-badge">⚡ VietQR · PayOS Tự Động</span>
-            <h2 className="payos-modal-title">Thanh toán tiền sân bóng</h2>
-            <p className="payos-modal-subtitle">
-              {session?.title || 'Trận đấu CSE HitDad'}
-            </p>
-          </div>
-          {!isSuccess && (
-            <Button className="payos-close-btn" onClick={onClose} aria-label="Đóng">
-              ✕
-            </Button>
-          )}
-        </div>
+        <HitDadModalHeader
+          className="payos-modal-header"
+          badge="⚡ VietQR · PayOS Tự Động"
+          badgeClassName="payos-badge"
+          title="Thanh toán tiền sân bóng"
+          titleClassName="payos-modal-title"
+          subtitle={session?.title || 'Trận đấu CSE HitDad'}
+          subtitleClassName="payos-modal-subtitle"
+          onClose={!isSuccess ? onClose : undefined}
+          closeClassName="payos-close-btn"
+        />
 
         {/* Body */}
         <div className="payos-modal-body">
@@ -167,69 +239,85 @@ export default function PayOSModal({ payment, session, onClose, onSuccess }) {
             </div>
           ) : (
             <>
+              {staleQrNotice && (
+                <Alert className="alert alert-warning" style={{ marginBottom: 4 }}>
+                  <span>{staleQrNotice}</span>
+                </Alert>
+              )}
+
               {/* Amount Highlight */}
               <Card className="payos-amount-card">
                 <span className="payos-amount-label">Số tiền cần chuyển:</span>
                 <span className="payos-amount-value">
-                  {Math.round(Number(payData?.amount || payment.amount)).toLocaleString('vi-VN')}đ
+                  {displayAmount.toLocaleString('vi-VN')}đ
                 </span>
               </Card>
 
               {/* QR Code Container */}
-              <div className="payos-qr-container">
-                <div className="payos-qr-image-wrapper">
-                  <img
-                    src={getVietQRImageUrl()}
-                    alt="VietQR PayOS"
-                    className="payos-qr-image"
-                  />
-                </div>
+              {qrImageUrl && (
+                <div className="payos-qr-container">
+                  <div className="payos-qr-image-wrapper">
+                    <img
+                      src={qrImageUrl}
+                      alt={fallbackQrImage ? 'QR cá nhân người ứng tiền' : 'VietQR PayOS'}
+                      className="payos-qr-image"
+                    />
+                  </div>
 
-                <div className="payos-live-status">
-                  <span className="payos-pulse-dot"></span>
-                  <span>Đang chờ chuyển khoản... (Tự động nhận diện)</span>
+                  {!staleQrNotice && (
+                    <div className="payos-live-status">
+                      <span className="payos-pulse-dot"></span>
+                      <span>Đang chờ chuyển khoản... (Tự động nhận diện)</span>
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
 
               {/* Transfer Details */}
               <div className="payos-details-list">
                 <div className="payos-detail-row">
-                  <span className="payos-detail-key">Chủ tài khoản:</span>
-                  <span className="payos-detail-val">{payData?.accountName || 'NGUYEN BAO THIEN'}</span>
+                  <span className="payos-detail-key">Người nhận:</span>
+                  <span className="payos-detail-val">{payeeDisplayName}</span>
                 </div>
 
-                <div className="payos-detail-row">
-                  <span className="payos-detail-key">Số tài khoản:</span>
-                  <span className="payos-detail-val">
-                    <strong>{payData?.accountNumber}</strong>
-                    <Button
-                      className="btn-copy-chip"
-                      onClick={() => handleCopy(payData?.accountNumber, 'acc')}
-                      title="Sao chép số tài khoản"
-                    >
-                      {copiedKey === 'acc' ? '✓ Đã chép' : 'Sao chép'}
-                    </Button>
-                  </span>
-                </div>
+                {payData?.accountNumber && (
+                  <div className="payos-detail-row">
+                    <span className="payos-detail-key">Số tài khoản:</span>
+                    <span className="payos-detail-val">
+                      <strong>{payData.accountNumber}</strong>
+                      <Button
+                        className="btn-copy-chip"
+                        onClick={() => handleCopy(payData.accountNumber, 'acc')}
+                        title="Sao chép số tài khoản"
+                      >
+                        {copiedKey === 'acc' ? '✓ Đã chép' : 'Sao chép'}
+                      </Button>
+                    </span>
+                  </div>
+                )}
 
-                <div className="payos-detail-row">
-                  <span className="payos-detail-key">Nội dung chuyển khoản:</span>
-                  <span className="payos-detail-val">
-                    <span className="payos-memo-highlight">{payData?.description}</span>
-                    <Button
-                      className="btn-copy-chip"
-                      onClick={() => handleCopy(payData?.description, 'desc')}
-                      title="Sao chép nội dung"
-                    >
-                      {copiedKey === 'desc' ? '✓ Đã chép' : 'Sao chép'}
-                    </Button>
-                  </span>
-                </div>
+                {payData?.description && (
+                  <div className="payos-detail-row">
+                    <span className="payos-detail-key">Nội dung chuyển khoản:</span>
+                    <span className="payos-detail-val">
+                      <span className="payos-memo-highlight">{payData.description}</span>
+                      <Button
+                        className="btn-copy-chip"
+                        onClick={() => handleCopy(payData.description, 'desc')}
+                        title="Sao chép nội dung"
+                      >
+                        {copiedKey === 'desc' ? '✓ Đã chép' : 'Sao chép'}
+                      </Button>
+                    </span>
+                  </div>
+                )}
               </div>
 
-              <p className="payos-notice-text">
-                ⚠️ Vui lòng giữ <strong>đúng nội dung chuyển khoản</strong> trên để hệ thống ngân hàng tự động nhận diện và gạch nợ tức thì.
-              </p>
+              {!staleQrNotice && (
+                <p className="payos-notice-text">
+                  ⚠️ Vui lòng giữ <strong>đúng nội dung chuyển khoản</strong> trên để hệ thống ngân hàng tự động nhận diện và gạch nợ tức thì.
+                </p>
+              )}
             </>
           )}
         </div>
@@ -237,7 +325,7 @@ export default function PayOSModal({ payment, session, onClose, onSuccess }) {
         {/* Footer */}
         {!loading && !error && !isSuccess && (
           <div className="payos-modal-footer">
-            {payData?.checkoutUrl ? (
+            {payData?.checkoutUrl && !staleQrNotice ? (
               <a
                 href={payData.checkoutUrl}
                 target="_blank"

@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Input } from '../ui/index.jsx';
+import { Alert, Button, Card, HitDadAvatar, HitDadModalHeader, HitDadTierBadge, Input } from '../ui/index.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { sessionsAPI } from '../../services/api';
 import { swapFieldPlayers } from '../../utils/teamBalance';
@@ -152,16 +152,16 @@ export default function TeamGeneratorModal({
     <Modal isOpen={true} onClose={onClose}>
       <Card className="team-gen-modal card animate-scale-up" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        <div className="team-gen-header">
-          <div>
-            <span className="team-gen-badge">Chia đội hình</span>
-            <h2 className="team-gen-title">Phân chia đội hình trận đấu</h2>
-            <p className="team-gen-subtitle">
-              Cân bằng lực lượng theo Tier trình độ · Mỗi đội 5 người (1 Thủ môn + 4 Cầu thủ)
-            </p>
-          </div>
-          <Button className="modal-close-btn" onClick={onClose} type="button">✕</Button>
-        </div>
+        <HitDadModalHeader
+          className="team-gen-header"
+          badge="Chia đội hình"
+          badgeClassName="team-gen-badge"
+          title="Phân chia đội hình trận đấu"
+          titleClassName="team-gen-title"
+          subtitle="Cân bằng lực lượng theo Tier trình độ · Mỗi đội 5 người (1 Thủ môn + 4 Cầu thủ)"
+          subtitleClassName="team-gen-subtitle"
+          onClose={onClose}
+        />
 
         {/* Body */}
         <div className="team-gen-body">
@@ -264,9 +264,7 @@ export default function TeamGeneratorModal({
                     <span className="voter-chip-order">#{i + 1}</span>
                     <span style={{ fontWeight: 600 }}>{user.displayName}</span>
                     {user.tier ? (
-                      <Badge className={`badge member-tier-badge tier-${user.tier.toLowerCase()}`} style={{ fontSize: '0.65rem', padding: '1px 5px' }}>
-                        {user.tier}
-                      </Badge>
+                      <HitDadTierBadge tier={user.tier} />
                     ) : (
                       <span style={{ fontSize: '0.65rem', color: '#94a3b8' }}>-</span>
                     )}
@@ -299,9 +297,7 @@ export default function TeamGeneratorModal({
                         Khách
                       </span>
                       {g.tier ? (
-                        <Badge className={`badge member-tier-badge tier-${g.tier.toLowerCase()}`} style={{ fontSize: '0.65rem', padding: '1px 5px' }}>
-                          {g.tier}
-                        </Badge>
+                        <HitDadTierBadge tier={g.tier} />
                       ) : (
                         <span style={{ fontSize: '0.65rem', color: '#94a3b8' }}>-</span>
                       )}
@@ -352,21 +348,15 @@ export default function TeamGeneratorModal({
                       {team.goalkeeper && (
                         <div className="player-row is-gk">
                           <div className="player-info-cell">
-                            <span className="player-avatar-small">
-                              {team.goalkeeper.avatar ? (
-                                <img src={team.goalkeeper.avatar} alt="" />
-                              ) : (
-                                team.goalkeeper.displayName?.[0]
-                              )}
-                            </span>
+                            <HitDadAvatar
+                              src={team.goalkeeper.avatar}
+                              name={team.goalkeeper.displayName}
+                              className="player-avatar-small"
+                            />
                             <span className="player-name-text">{team.goalkeeper.displayName}</span>
                           </div>
                           <div className="player-tags">
-                            {team.goalkeeper.tier && (
-                              <Badge className={`badge member-tier-badge tier-${team.goalkeeper.tier.toLowerCase()}`} style={{ fontSize: '0.65rem', padding: '1px 4px' }}>
-                                {team.goalkeeper.tier}
-                              </Badge>
-                            )}
+                            {team.goalkeeper.tier && <HitDadTierBadge tier={team.goalkeeper.tier} />}
                             {team.goalkeeper.isShared || team.goalkeeper.isRotating || team.goalkeeper.isPlaceholder ? (
                               <span className="role-badge-shared-gk" title={team.goalkeeper.isShared
                                 ? `Dùng chung với ${team.goalkeeper.sharedFrom}` : 'Các thành viên trong đội luân phiên bắt gôn'}>
@@ -395,17 +385,15 @@ export default function TeamGeneratorModal({
                             title="Nhấn để chọn và hoán đổi với cầu thủ khác"
                           >
                             <div className="player-info-cell">
-                              <span className="player-avatar-small">
-                                {p.avatar ? <img src={p.avatar} alt="" /> : p.displayName?.[0]}
-                              </span>
+                              <HitDadAvatar
+                                src={p.avatar}
+                                name={p.displayName}
+                                className="player-avatar-small"
+                              />
                               <span className="player-name-text">{p.displayName}</span>
                             </div>
                             <div className="player-tags">
-                              {p.tier && (
-                                <Badge className={`badge member-tier-badge tier-${p.tier.toLowerCase()}`} style={{ fontSize: '0.65rem', padding: '1px 4px' }}>
-                                  {p.tier}
-                                </Badge>
-                              )}
+                              {p.tier && <HitDadTierBadge tier={p.tier} />}
                               {isSelectedForSwap && (
                                 <span style={{ fontSize: '0.65rem', color: 'var(--primary-600)', fontWeight: 700 }}>
                                   Đang chọn...

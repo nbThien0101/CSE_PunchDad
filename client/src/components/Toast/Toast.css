@@ -8,8 +8,8 @@
 }
 
 .app-toast {
-  --toast-color: var(--success-500);
-  --toast-soft: var(--success-50);
+  --toast-color: var(--hd-blue);
+  --toast-soft: var(--hd-sky);
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -17,19 +17,19 @@
   align-items: start;
   overflow: hidden;
   padding: 15px 14px 17px 16px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.08);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid var(--hd-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 10px 30px rgba(10, 42, 107, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   pointer-events: auto;
   animation: toastEnter 360ms var(--ease-spring) both;
 }
 
 .app-toast-error {
-  --toast-color: var(--danger-500);
-  --toast-soft: var(--danger-50);
+  --toast-color: var(--hd-danger);
+  --toast-soft: #fef2f2;
 }
 
 .app-toast-accent {
@@ -68,15 +68,15 @@
 }
 
 .app-toast-content strong {
-  color: var(--gray-900);
-  font-size: 0.88rem;
-  font-weight: 700;
+  color: var(--hd-navy);
+  font-size: 0.875rem;
+  font-weight: 600;
   line-height: 1.35;
 }
 
 .app-toast-content > span {
-  color: var(--gray-600);
-  font-size: 0.82rem;
+  color: var(--hd-ink-2);
+  font-size: 0.8125rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }

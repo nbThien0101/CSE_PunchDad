@@ -1,12 +1,16 @@
-import { Alert, Badge, Button, Card, Input } from '../components/ui/index.jsx';
+import { Alert, Badge, Button, Card, HitDadAvatar, HitDadModalHeader, Input, PitchLinesOverlay } from '../components/ui/index.jsx';
 import { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usersAPI } from '../services/api';
 import Modal from '../components/Modal/Modal';
+import PushNotificationCard from '../components/Notifications/PushNotificationCard';
 import './Profile.css';
 
 export default function Profile() {
-  const { user, logout, updateUser } = useAuth();
+  const { user, isClubMember, isPendingApproval, logout, updateUser, refreshUser } = useAuth();
+  const [checkingApproval, setCheckingApproval] = useState(false);
+  const [approvalNotice, setApprovalNotice] = useState(null);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
     displayName: user?.displayName || '',
@@ -44,12 +48,14 @@ export default function Profile() {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const avatarInputRef = useRef(null);
 
-  // Load QR code on mount
+  // Load QR code on mount for club members
   useEffect(() => {
-    if (user?.id) {
+    if (user?.id && isClubMember) {
       loadQRCode();
+    } else {
+      setQrLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, isClubMember]);
 
   // Sync form when user changes and not currently editing
   useEffect(() => {
@@ -362,6 +368,153 @@ export default function Profile() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
+  const handleCheckApprovalStatus = async () => {
+    if (checkingApproval) return;
+    setCheckingApproval(true);
+    setApprovalNotice(null);
+    try {
+      const nextUser = await refreshUser();
+      if (nextUser && nextUser.role !== 'GUEST' && nextUser.membershipStatus === 'APPROVED') {
+        setApprovalNotice({
+          type: 'success',
+          text: 'Đã được duyệt vào CLB! Tài khoản của bạn đã trở thành thành viên chính thức.',
+        });
+      } else {
+        setApprovalNotice({
+          type: 'info',
+          text: 'Tài khoản của bạn vẫn đang ở vai trò Khách chờ Admin duyệt.',
+        });
+      }
+    } catch (err) {
+      setApprovalNotice({
+        type: 'error',
+        text: err?.message || 'Không thể kiểm tra trạng thái duyệt lúc này.',
+      });
+    } finally {
+      setCheckingApproval(false);
+    }
+  };
+
+  // Anonymous Guest View
+  if (!user) {
+    return (
+      <div className="profile-page animate-fade-in">
+        <h1 className="page-title">Tài khoản</h1>
+        <p className="page-subtitle">Chế độ Khách (Chỉ xem)</p>
+
+        <Card className="profile-card profile-guest-card card">
+          <div className="profile-header">
+            <PitchLinesOverlay />
+            <div className="profile-avatar-wrapper">
+              <HitDadAvatar name="Khách" fallback="K" className="profile-avatar" />
+            </div>
+            <div className="profile-header-info">
+              <h2 className="profile-name">Khách tham quan</h2>
+              <span className="profile-username">Chưa đăng nhập · Quyền chỉ xem</span>
+            </div>
+          </div>
+
+          <div className="profile-guest-body">
+            <p className="profile-guest-lead">
+              Đăng nhập hoặc đăng ký tài khoản thành viên CLB <strong>CSE HitDad</strong> để mở khóa đầy đủ tính năng:
+            </p>
+            <ul className="profile-guest-perks">
+              <li>Bình chọn tham gia &amp; đề xuất khung giờ đá</li>
+              <li>Theo dõi điểm danh, đội hình chia cân bằng theo Tier</li>
+              <li>Thanh toán VietQR tự động &amp; nhận thông báo đẩy</li>
+            </ul>
+            <div className="profile-guest-actions">
+              <Link to="/login" className="btn btn-primary" id="btn-guest-login">
+                Đăng nhập
+              </Link>
+              <Link to="/register" className="btn btn-outline" id="btn-guest-register">
+                Đăng ký thành viên CLB
+              </Link>
+            </div>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  // Pending Approval Guest View
+  if (isPendingApproval) {
+    return (
+      <div className="profile-page animate-fade-in">
+        <h1 className="page-title">Tài khoản</h1>
+        <p className="page-subtitle">Vai trò Khách · Đang chờ Admin duyệt</p>
+
+        <Card className="profile-card profile-pending-card card">
+          <div className="profile-header">
+            <PitchLinesOverlay />
+            <div className="profile-avatar-wrapper">
+              <HitDadAvatar name={user?.displayName} fallback="K" className="profile-avatar" />
+            </div>
+            <div className="profile-header-info">
+              <h2 className="profile-name">{user?.displayName}</h2>
+              <span className="profile-username">@{user?.username}</span>
+              <Badge className="badge badge-pending" style={{ marginTop: 6 }}>
+                Khách · Đang chờ Admin duyệt
+              </Badge>
+            </div>
+          </div>
+
+          <div className="profile-guest-body">
+            {approvalNotice && (
+              <Alert
+                className={`alert ${
+                  approvalNotice.type === 'success'
+                    ? 'alert-success'
+                    : approvalNotice.type === 'error'
+                      ? 'alert-error'
+                      : 'alert-info'
+                }`}
+                style={{ marginBottom: 16 }}
+              >
+                <span>{approvalNotice.text}</span>
+              </Alert>
+            )}
+
+            <div className="profile-fields" style={{ padding: 0, marginBottom: 18 }}>
+              <div className="profile-field">
+                <span className="profile-field-label">Email đăng ký</span>
+                <span className="profile-field-value">{user?.email || 'Chưa cập nhật'}</span>
+              </div>
+              <div className="profile-field">
+                <span className="profile-field-label">Trạng thái</span>
+                <span className="profile-field-value">Chờ Admin duyệt vào CLB</span>
+              </div>
+            </div>
+
+            <p className="profile-guest-lead">
+              Trong thời gian chờ duyệt, bạn có thể xem lịch thi đấu và danh sách thành viên. Sau khi Admin phê duyệt, hãy bấm nút bên dưới để cập nhật quyền.
+            </p>
+
+            <div className="profile-guest-actions">
+              <Button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleCheckApprovalStatus}
+                disabled={checkingApproval}
+                id="btn-check-approval"
+              >
+                {checkingApproval ? 'Đang kiểm tra...' : 'Kiểm tra trạng thái duyệt'}
+              </Button>
+              <Button
+                type="button"
+                className="btn btn-danger"
+                onClick={logout}
+                id="btn-logout-pending"
+              >
+                Đăng xuất
+              </Button>
+            </div>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="profile-page animate-fade-in">
       <h1 className="page-title">Hồ sơ cá nhân</h1>
@@ -389,28 +542,24 @@ export default function Profile() {
       {/* ====== Profile Info Card ====== */}
       <Card className="profile-card card">
         <div className="profile-header">
+          <PitchLinesOverlay />
           <div className="profile-avatar-wrapper">
-            <div
+            <HitDadAvatar
+              src={avatarPreview || user?.avatar}
+              name={user?.displayName}
+              fallback="?"
               className={`profile-avatar ${avatarPreview ? 'has-preview' : ''}`}
+              imgClassName="profile-avatar-img"
               onClick={() => avatarInputRef.current?.click()}
               title="Nhấn để đổi ảnh đại diện"
             >
-              {(avatarPreview || user?.avatar) ? (
-                <img
-                  src={avatarPreview || user.avatar}
-                  alt={user?.displayName}
-                  className="profile-avatar-img"
-                />
-              ) : (
-                user?.displayName?.[0]?.toUpperCase()
-              )}
               <div className="profile-avatar-badge" title="Đổi ảnh đại diện">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                   <circle cx="12" cy="13" r="4"></circle>
                 </svg>
               </div>
-            </div>
+            </HitDadAvatar>
 
             <Input
               ref={avatarInputRef}
@@ -592,6 +741,9 @@ export default function Profile() {
           </div>
         )}
       </Card>
+
+      {/* ====== Push Notification Card ====== */}
+      <PushNotificationCard />
 
       {/* ====== Account & Security Card ====== */}
       <Card className="profile-security-card card">
@@ -809,28 +961,23 @@ export default function Profile() {
         className="modal-change-password"
       >
         <Card className="modal-card cpw-card">
-          <div className="modal-header">
-            <div className="modal-title-with-icon">
+          <HitDadModalHeader
+            className="modal-header"
+            titleAs="h3"
+            title="Đổi mật khẩu tài khoản"
+            titleClassName="modal-title"
+            subtitle="Cập nhật mật khẩu mới để bảo mật tài khoản"
+            subtitleClassName="modal-subtitle"
+            icon={(
               <div className="modal-header-icon-box">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
               </div>
-              <div>
-                <h3 className="modal-title">Đổi mật khẩu tài khoản</h3>
-                <p className="modal-subtitle">Cập nhật mật khẩu mới để bảo mật tài khoản</p>
-              </div>
-            </div>
-            <Button
-              type="button"
-              className="modal-close-btn"
-              onClick={() => !changingPassword && setShowPasswordModal(false)}
-              aria-label="Đóng"
-            >
-              ✕
-            </Button>
-          </div>
+            )}
+            onClose={() => !changingPassword && setShowPasswordModal(false)}
+          />
 
           <form onSubmit={handleChangePassword}>
             <div className="cpw-body">

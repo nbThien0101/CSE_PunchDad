@@ -1,4 +1,4 @@
-import { Badge, Button, Card, Input } from '../ui/index.jsx';
+import { Button, Card, HitDadAvatar, HitDadModalHeader, HitDadTierBadge, Input } from '../ui/index.jsx';
 import { useState, useEffect, useMemo } from 'react';
 import { usersAPI, votesAPI } from '../../services/api';
 import Modal from '../Modal/Modal';
@@ -189,24 +189,18 @@ export default function AdminAdjustVoteModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} closeOnBackdrop={!submitting}>
       <Card className="admin-vote-modal-card animate-scale-up" onClick={(e) => e.stopPropagation()}>
-        <div className="admin-vote-modal-header">
-          <div className="admin-vote-header-info">
-            <span className="admin-vote-header-badge">Admin Control</span>
-            <h2 className="admin-vote-modal-title">Điều chỉnh bình chọn người chơi</h2>
-            <p className="admin-vote-modal-sub">
-              Trận đấu: <strong>{session?.title}</strong>
-            </p>
-          </div>
-          <Button
-            type="button"
-            className="admin-vote-close-btn"
-            onClick={onClose}
-            disabled={submitting}
-            title="Đóng"
-          >
-            ✕
-          </Button>
-        </div>
+        <HitDadModalHeader
+          className="admin-vote-modal-header"
+          badge="Admin Control"
+          badgeClassName="admin-vote-header-badge"
+          title="Điều chỉnh bình chọn người chơi"
+          titleClassName="admin-vote-modal-title"
+          subtitle={<>Trận đấu: <strong>{session?.title}</strong></>}
+          subtitleClassName="admin-vote-modal-sub"
+          onClose={onClose}
+          closeDisabled={submitting}
+          closeClassName="admin-vote-close-btn"
+        />
 
         <form onSubmit={handleSubmit} className="admin-vote-modal-body">
           {error && (
@@ -259,21 +253,15 @@ export default function AdminAdjustVoteModal({
                         className={`admin-vote-member-item ${isSelected ? 'selected' : ''}`}
                         onClick={() => handleSelectMember(member.id)}
                       >
-                        <div className="admin-vote-member-avatar">
-                          {member.avatar ? (
-                            <img src={member.avatar} alt={member.displayName} />
-                          ) : (
-                            member.displayName?.[0] || '?'
-                          )}
-                        </div>
+                        <HitDadAvatar
+                          src={member.avatar}
+                          name={member.displayName}
+                          className="admin-vote-member-avatar"
+                        />
                         <div className="admin-vote-member-info">
                           <span className="admin-vote-member-name">
                             {member.displayName}
-                            {member.tier && (
-                              <Badge className={`badge member-tier-badge tier-${member.tier.toLowerCase()}`}>
-                                {member.tier}
-                              </Badge>
-                            )}
+                            {member.tier && <HitDadTierBadge tier={member.tier} />}
                             {member.isGoalkeeper && (
                               <span className="admin-vote-gk-tag" title="Thủ môn">
                                 🧤 GK

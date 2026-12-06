@@ -6,6 +6,7 @@ import HitDadUIProvider from '../src/components/ui/Provider';
 import App from '../src/App';
 import '../src/index.css';
 import '../src/components/ui/theme.css';
+import '../src/components/ui/hitdad.css';
 
 const user = { id: 'preview-admin', role: 'ADMIN', username: 'admin.demo', displayName: 'Nguyễn Minh Anh', membershipStatus: 'APPROVED' };
 const member = { id: 'preview-member', displayName: 'Trần Quốc Huy', username: 'quochuy', role: 'MEMBER', tier: 'B', createdAt: '2026-09-01', _count: { votes: 12 } };
@@ -29,6 +30,10 @@ window.fetch = async (url, options = {}) => {
   else if (pathname === '/sessions') data = { sessions };
   else if (pathname.startsWith('/sessions/')) data = { session: sessions.find(item => pathname.endsWith(item.id)) || session };
   else if (pathname.startsWith('/payments/session/')) data = { payments: [], summary: { total: 0, confirmed: 0, pending: 0 } };
+  else if (pathname === '/notifications/config') data = { webPushEnabled: true, vapidPublicKey: 'BK_HYU6aHDsRCGpbhREzIIrYNchnvvfo0EHUa0WtY1tkJZeKpJawVKULk76ZSbz2G9Sudg3_y7cIsXqvo7iZgcQ', fcmEnabled: false, expoEnabled: true, supportedChannels: ['WEB_PUSH', 'FCM', 'EXPO'] };
+  else if (pathname === '/notifications/unread-count') data = { unreadCount: 1 };
+  else if (pathname === '/notifications/subscriptions') data = { subscriptions: [] };
+  else if (pathname === '/notifications') data = { notifications: [{ id: 'n1', type: 'SESSION_CREATED', title: '⚽ Có kèo đá bóng mới!', body: 'Giao lưu cuối tuần · CSE FC tại Sân bóng Đại học Bách Khoa.', isRead: false, createdAt: new Date().toISOString(), data: { url: '/sessions/preview-match' } }], unreadCount: 1, pagination: { page: 1, limit: 20, total: 1, totalPages: 1 } };
   else if (pathname === '/votes') { session.votes.push({ status: JSON.parse(options.body).status, user, userId: user.id }); data = { message: 'Đã ghi nhận bình chọn' }; }
   return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };

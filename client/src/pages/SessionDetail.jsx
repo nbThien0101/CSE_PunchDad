@@ -1,6 +1,19 @@
-import { Alert, Badge, Button, Card, Input, Select, Textarea } from '../components/ui/index.jsx';
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  HitDadAvatar,
+  HitDadGuestBanner,
+  HitDadModalHeader,
+  HitDadTierBadge,
+  Input,
+  PitchLinesOverlay,
+  Select,
+  Textarea,
+} from '../components/ui/index.jsx';
+import { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { sessionsAPI, votesAPI, paymentsAPI, usersAPI, attendanceAPI } from '../services/api';
 import TeamGeneratorModal from '../components/TeamGenerator/TeamGeneratorModal';
@@ -23,8 +36,10 @@ const STATUS_CONFIG = {
 
 export default function SessionDetail() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const location = useLocation();
+  const { user, isAdmin, isClubMember, isGuest, isPendingApproval } = useAuth();
   const navigate = useNavigate();
+  const handledPaymentLinkRef = useRef('');
   const [session, setSession] = useState(null);
   const [payments, setPayments] = useState([]);
   const [paymentSummary, setPaymentSummary] = useState(null);
@@ -103,13 +118,15 @@ export default function SessionDetail() {
       window.history.replaceState({}, '', window.location.pathname);
       fetchData();
     }
-  }, [id]);
+  }, [id, isClubMember]);
 
   const fetchData = async (preserveSlotSelection = false) => {
     try {
       const sessionData = await sessionsAPI.getById(id);
       setSession(sessionData.session);
-      const currentVote = sessionData.session?.votes?.find(v => v.user?.id === user?.id);
+      const currentVote = isClubMember
+        ? sessionData.session?.votes?.find(v => v.user?.id === user?.id)
+        : null;
       const currentTimeSlotIds = currentVote?.timeSlotVotes?.map(item => item.timeSlotId) || [];
       if (!preserveSlotSelection) setSelectedTimeSlotIds(
         currentTimeSlotIds.length === 0 && sessionData.session?.timeSlots?.length === 1
@@ -125,7 +142,7 @@ export default function SessionDetail() {
           : rankedSlots[0]?.id || '',
       }));
 
-      if (['BOOKED', 'COMPLETED'].includes(sessionData.session?.status)) {
+      if (isClubMember && ['BOOKED', 'COMPLETED'].includes(sessionData.session?.status)) {
         const paymentData = await paymentsAPI.getBySession(id);
         setPayments(paymentData.payments || []);
         setPaymentSummary(paymentData.summary);
@@ -140,6 +157,10 @@ export default function SessionDetail() {
             // No QR code available — that's ok
           }
         }
+      } else {
+        setPayments([]);
+        setPaymentSummary(null);
+        setPayerQR(null);
       }
     } catch {
       setError('Không thể tải session');
@@ -497,9 +518,8 @@ export default function SessionDetail() {
   const config = STATUS_CONFIG[session.status] || STATUS_CONFIG.VOTING;
   const joinedVotes = session.votes?.filter(v => v.status === 'JOIN') || [];
   const declinedVotes = session.votes?.filter(v => v.status === 'DECLINE') || [];
-  const userVote = session.votes?.find(v => v.user?.id === user?.id);
-  const isAdmin = user?.role === 'ADMIN';
-  const isPayer = session.payer?.id === user?.id;
+  const userVote = isClubMember ? session.votes?.find(v => v.user?.id === user?.id) : null;
+  const isPayer = isClubMember && session.payer?.id === user?.id;
   const timeSlots = session.timeSlots || [];
   const maxTimeSlotVotes = Math.max(0, ...timeSlots.map(slot => slot.votes?.length || slot._count?.votes || 0));
   const topTimeSlotIds = new Set(timeSlots
@@ -514,7 +534,7 @@ export default function SessionDetail() {
     : activeRegistrationSlot
       ? getSlotRegistrations(joinedVotes, activeRegistrationSlot.id)
       : joinedVotes;
-  const canAddTimeSlot = ['VOTING', 'CONFIRMED'].includes(session.status)
+  const canAddTimeSlot = isClubMember && ['VOTING', 'CONFIRMED'].includes(session.status)
     && !session.isVoteLocked && (!session.voteDeadline || new Date() <= new Date(session.voteDeadline));
 
   const formatDate = (dateStr) => {
@@ -522,32 +542,82 @@ export default function SessionDetail() {
     return d.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   };
 
+  const playDateObj = new Date(session.playDate);
+  const heroDateShort = `${String(playDateObj.getDate()).padStart(2, '0')}.${String(playDateObj.getMonth() + 1).padStart(2, '0')}`;
+  const heroWeekday = playDateObj.toLocaleDateString('vi-VN', { weekday: 'long' });
+  const heroTimeRange = ['BOOKED', 'COMPLETED'].includes(session.status)
+    ? `${session.startTime} – ${session.endTime}`
+    : timeSlots.length > 1
+      ? `${timeSlots.length} khung giờ đang bình chọn`
+      : timeSlots[0]
+        ? `${timeSlots[0].startTime} – ${timeSlots[0].endTime}`
+        : `${session.startTime} – ${session.endTime}`;
+  const myPayment = isClubMember ? payments.find(p => p.user?.id === user?.id) : null;
+
+  useEffect(() => {
+    if (loading || !session) return;
+    const params = new URLSearchParams(location.search);
+    const wantsOpenPayment = params.get('openPayment') === '1';
+    const wantsPaymentSection = location.hash === '#payment' || wantsOpenPayment;
+    if (!wantsPaymentSection) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      document.getElementById('payment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    if (wantsOpenPayment && isClubMember && myPayment?.status === 'PENDING') {
+      const linkKey = `${session.id}:${location.search}`;
+      if (handledPaymentLinkRef.current !== linkKey) {
+        handledPaymentLinkRef.current = linkKey;
+        setPayOSPayment(myPayment);
+        window.history.replaceState({}, '', `${window.location.pathname}#payment`);
+      }
+    }
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [loading, session?.id, location.hash, location.search, isClubMember, myPayment?.id, myPayment?.status]);
+
   return (
     <div className="session-detail animate-fade-in">
-      <Button className="btn btn-ghost btn-sm" onClick={() => navigate('/')} id="btn-back">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}>
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
-        </svg>
-        Quay lại
-      </Button>
+      {/* HitDad Royal Cobalt Hero Header (Figma 02 / 02f / 02g) */}
+      <div className="detail-hero-banner">
+        <PitchLinesOverlay />
+        <div className="detail-hero-inner">
+          <div className="detail-hero-top">
+            <Button className="detail-hero-back" onClick={() => navigate('/')} id="btn-back">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              <span>Quay lại</span>
+            </Button>
 
-      {/* Status + Title */}
-      <div style={{ margin: 'var(--space-6) 0 var(--space-4)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-          <Badge className={`badge ${config.className}`} style={{ whiteSpace: 'nowrap' }}>
-            <span className="badge-dot"></span>
-            {config.label}
-          </Badge>
-          {session.isVoteLocked && (
-            <Badge className="badge" style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', whiteSpace: 'nowrap' }}>
-              🔒 Đã chốt danh sách
-            </Badge>
-          )}
+            <div className="detail-hero-badges">
+              <Badge className={`badge ${config.className}`} style={{ whiteSpace: 'nowrap' }}>
+                {config.label}
+              </Badge>
+              {session.isVoteLocked && (
+                <Badge className="badge detail-locked-chip" style={{ whiteSpace: 'nowrap' }}>
+                  🔒 Đã chốt danh sách
+                </Badge>
+              )}
+            </div>
+          </div>
+
+          <div className="detail-hero-fixture">
+            <span className="detail-hero-date-big">{heroDateShort}</span>
+            <div className="detail-hero-fixture-meta">
+              <span className="detail-hero-weekday">{heroWeekday}</span>
+              <span className="detail-hero-time">{heroTimeRange}</span>
+            </div>
+          </div>
+
+          <h1 className="detail-title">{session.title}</h1>
+          <p className="detail-creator">Tạo bởi {session.createdBy?.displayName}</p>
         </div>
-        <h1 className="detail-title" style={{ marginTop: 0 }}>{session.title}</h1>
-        <p className="detail-creator">Tạo bởi {session.createdBy?.displayName}</p>
       </div>
+
+      {isGuest && <HitDadGuestBanner isPendingApproval={isPendingApproval} />}
 
       {session.status === 'CANCELLED' && session.cancellationNote && (
         <div className="cancellation-note-banner" role="note">
@@ -778,10 +848,14 @@ export default function SessionDetail() {
             <div className="time-slot-voting">
               <div className="time-slot-voting-header">
                 <div>
-                  <h3>Chọn khung giờ bạn có thể tham gia</h3>
-                  <p>Có thể chọn nhiều khung giờ. Số vote được cập nhật sau khi bấm “Tham gia”.</p>
+                  <h3>{isGuest ? 'Các khung giờ đang bình chọn' : 'Chọn khung giờ bạn có thể tham gia'}</h3>
+                  <p>
+                    {isGuest
+                      ? 'Số lượt chọn của các thành viên theo từng khung giờ.'
+                      : 'Có thể chọn nhiều khung giờ. Số vote được cập nhật sau khi bấm “Tham gia”.'}
+                  </p>
                 </div>
-                {!session.isVoteLocked && (
+                {isClubMember && !session.isVoteLocked && (
                   <Button type="button" className="btn btn-outline btn-sm" onClick={toggleAllTimeSlots}>
                     {selectedTimeSlotIds.length === timeSlots.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả khung giờ'}
                   </Button>
@@ -794,13 +868,13 @@ export default function SessionDetail() {
                   return (
                     <label
                       key={slot.id}
-                      className={`time-slot-option ${selectedTimeSlotIds.includes(slot.id) ? 'is-selected' : ''} ${isTop ? 'is-top' : ''}`}
+                      className={`time-slot-option ${isClubMember && selectedTimeSlotIds.includes(slot.id) ? 'is-selected' : ''} ${isTop ? 'is-top' : ''}`}
                     >
                       <Input
                         type="checkbox"
-                        checked={selectedTimeSlotIds.includes(slot.id)}
-                        onChange={() => toggleTimeSlot(slot.id)}
-                        disabled={session.isVoteLocked}
+                        checked={isClubMember && selectedTimeSlotIds.includes(slot.id)}
+                        onChange={() => isClubMember && toggleTimeSlot(slot.id)}
+                        disabled={isGuest || session.isVoteLocked}
                       />
                       <span className="time-slot-option-time">{slot.startTime} - {slot.endTime}</span>
                       <span className="time-slot-option-count">{voteCount} vote</span>
@@ -831,7 +905,16 @@ export default function SessionDetail() {
             </div>
           )}
 
-          {session.isVoteLocked ? (
+          {isGuest ? (
+            <div className="hd-readonly-notice">
+              <span>
+                Bạn đang xem ở chế độ Khách · {isPendingApproval ? 'Chờ Admin duyệt để tham gia bình chọn, đề xuất khung giờ và điểm danh.' : 'Đăng nhập bằng tài khoản thành viên CLB để tham gia bình chọn.'}
+              </span>
+              <Link to={isPendingApproval ? '/profile' : '/login'} className="hd-guest-banner-btn">
+                {isPendingApproval ? 'Xem trạng thái duyệt' : 'Đăng nhập ngay'}
+              </Link>
+            </div>
+          ) : session.isVoteLocked ? (
             <Alert className="alert alert-warning" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
               <div>
                 <strong>🔒 Danh sách bình chọn đã được Admin chốt.</strong>
@@ -923,66 +1006,75 @@ export default function SessionDetail() {
           </div>
 
           <div className="match-teams-grid">
-            {session.teams.teams.map((t) => (
-              <Card key={t.id} className="match-team-card" style={{ borderTop: `4px solid ${t.color}` }}>
-                <div className="match-team-header" style={{ background: t.bg }}>
-                  <span className="match-team-name" style={{ color: t.color }}>
-                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: t.color }}></span>
-                    {t.name}
-                  </span>
-                  <span className="match-team-badge">
-                    {t.totalTierScore} pts · TB {t.averageTierScore}
-                  </span>
-                </div>
+            {session.teams.teams.map((t) => {
+              const isMyTeam = Boolean(user?.id) && (
+                t.goalkeeper?.userId === user.id ||
+                t.players?.some(p => p.userId === user.id)
+              );
+              const playerTotal = (t.goalkeeper ? 1 : 0) + (t.players?.length || 0);
+              return (
+                <Card key={t.id} className={`match-team-card ${isMyTeam ? 'is-mine' : ''}`}>
+                  <div className="match-team-header">
+                    <span className="match-team-name">
+                      <span className="match-team-dot" style={{ background: t.color || 'var(--hd-blue)' }}></span>
+                      <span>{t.name}</span>
+                      {isMyTeam && <span className="match-team-mine-pill">Đội của bạn</span>}
+                    </span>
+                    <span className="match-team-badge">
+                      {playerTotal} người · {t.totalTierScore} điểm (TB {t.averageTierScore})
+                    </span>
+                  </div>
 
-                <div className="match-team-roster">
-                  {/* Goalkeeper */}
-                  {t.goalkeeper && (
-                    <div className="match-player-row is-gk">
-                      <div className="match-player-info">
-                        <span className="match-player-avatar">
-                          {t.goalkeeper.avatar ? <img src={t.goalkeeper.avatar} alt="" /> : t.goalkeeper.displayName?.[0]}
-                        </span>
-                        <span className="match-player-name">{t.goalkeeper.displayName}</span>
-                      </div>
-                      <div className="match-player-tags">
-                        {t.goalkeeper.tier && (
-                          <Badge className={`badge member-tier-badge tier-${t.goalkeeper.tier.toLowerCase()}`} style={{ fontSize: '0.65rem', padding: '1px 5px' }}>
-                            {t.goalkeeper.tier}
-                          </Badge>
-                        )}
-                        {t.goalkeeper.isShared ? (
-                          <span className="badge-shared-gk" title={`Luân phiên từ ${t.goalkeeper.sharedFrom || ''}`}>
-                            GK Luân phiên
+                  <div className="match-team-roster">
+                    {/* Goalkeeper */}
+                    {t.goalkeeper && (
+                      <div className={`match-player-row is-gk ${user?.id && t.goalkeeper.userId === user.id ? 'is-me' : ''}`}>
+                        <div className="match-player-info">
+                          <span className="match-player-avatar">
+                            {t.goalkeeper.avatar ? <img src={t.goalkeeper.avatar} alt="" /> : t.goalkeeper.displayName?.[0]}
                           </span>
-                        ) : (
-                          <span className="badge-gk">Thủ môn</span>
-                        )}
+                          <span className="match-player-name">
+                            {t.goalkeeper.displayName}
+                            {user?.id && t.goalkeeper.userId === user.id && <span className="match-player-me-label">Bạn</span>}
+                          </span>
+                        </div>
+                        <div className="match-player-tags">
+                          {t.goalkeeper.isShared ? (
+                            <span className="badge-shared-gk" title={`Luân phiên từ ${t.goalkeeper.sharedFrom || ''}`}>
+                              GK Luân phiên
+                            </span>
+                          ) : (
+                            <span className="badge-gk">Thủ môn</span>
+                          )}
+                          <HitDadTierBadge tier={t.goalkeeper.tier} />
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* 4 Outfield Players */}
-                  {t.players?.map((p) => (
-                    <div key={p.userId} className="match-player-row">
-                      <div className="match-player-info">
-                        <span className="match-player-avatar">
-                          {p.avatar ? <img src={p.avatar} alt="" /> : p.displayName?.[0]}
-                        </span>
-                        <span className="match-player-name">{p.displayName}</span>
-                      </div>
-                      <div className="match-player-tags">
-                        {p.tier && (
-                          <Badge className={`badge member-tier-badge tier-${p.tier.toLowerCase()}`} style={{ fontSize: '0.65rem', padding: '1px 5px' }}>
-                            {p.tier}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            ))}
+                    {/* Outfield Players */}
+                    {t.players?.map((p) => {
+                      const isMe = Boolean(user?.id) && p.userId === user.id;
+                      return (
+                        <div key={p.userId} className={`match-player-row ${isMe ? 'is-me' : ''}`}>
+                          <div className="match-player-info">
+                            <span className="match-player-avatar">
+                              {p.avatar ? <img src={p.avatar} alt="" /> : p.displayName?.[0]}
+                            </span>
+                            <span className="match-player-name">
+                              {p.displayName}
+                              {isMe && <span className="match-player-me-label">Bạn</span>}
+                            </span>
+                          </div>
+                          <div className="match-player-tags">
+                            <HitDadTierBadge tier={p.tier} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              );
+            })}
           </div>
 
           {/* Reserves if any */}
@@ -1254,8 +1346,18 @@ export default function SessionDetail() {
 
       {/* Payment Section */}
       {['BOOKED', 'COMPLETED'].includes(session.status) && (
-        <div className="detail-section">
+        <div className="detail-section" id="payment">
           <h2 className="section-title">Chi phí & Thanh toán</h2>
+
+          {isGuest ? (
+            <div className="hd-readonly-notice">
+              <span>Thông tin quyết toán tiền sân và mã VietQR chỉ hiển thị với thành viên chính thức của CLB.</span>
+              <Link to={isPendingApproval ? '/profile' : '/login'} className="hd-guest-banner-btn">
+                {isPendingApproval ? 'Kiểm tra trạng thái duyệt' : 'Đăng nhập'}
+              </Link>
+            </div>
+          ) : (
+            <>
 
           {session.payer && (
             <div className="payer-info">
@@ -1297,6 +1399,43 @@ export default function SessionDetail() {
                   ({Math.round(Number(session.totalCost) / (session.splitCount || joinedVotes.length || 1)).toLocaleString('vi-VN')}đ/người · {session.splitCount || joinedVotes.length} người)
                 </span>
               </div>
+
+              {myPayment && (
+                <div className="payer-your-share">
+                  <div className="payer-your-share-info">
+                    <strong>Phần của bạn: {Math.round(Number(myPayment.amount)).toLocaleString('vi-VN')}đ</strong>
+                    <span>
+                      {myPayment.status === 'PENDING'
+                        ? 'Vui lòng chuyển khoản để giữ lịch đội'
+                        : myPayment.status === 'PAID'
+                          ? 'Đã báo chuyển khoản · đang chờ xác nhận'
+                          : 'Đã xác nhận hoàn tất'}
+                    </span>
+                  </div>
+                  <div className="payer-your-share-actions">
+                    <Badge className={`badge badge-${myPayment.status.toLowerCase()}`}>
+                      {myPayment.status === 'PENDING' ? 'Chưa trả' : myPayment.status === 'PAID' ? 'Đã chuyển' : 'Đã xác nhận'}
+                    </Badge>
+                    {myPayment.status === 'PENDING' && (
+                      <>
+                        <Button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => setPayOSPayment(myPayment)}
+                        >
+                          ⚡ Thanh toán VietQR
+                        </Button>
+                        <Button
+                          className="btn btn-outline btn-sm"
+                          onClick={() => handleMarkPaid(myPayment.id)}
+                          disabled={actionLoading === myPayment.id}
+                        >
+                          {actionLoading === myPayment.id ? '...' : 'Báo đã chuyển'}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* QR Code thanh toán */}
               {payerQR ? (
@@ -1361,13 +1500,12 @@ export default function SessionDetail() {
             {payments.map(p => (
               <div key={p.id} className={`payment-item payment-${p.status.toLowerCase()}`}>
                 <div className="payment-user">
-                  <span className="payment-avatar">
-                    {p.user?.avatar ? (
-                      <img src={p.user.avatar} alt={p.user.displayName} className="payment-avatar-img" />
-                    ) : (
-                      p.user?.displayName?.[0]?.toUpperCase()
-                    )}
-                  </span>
+                  <HitDadAvatar
+                    src={p.user?.avatar}
+                    name={p.user?.displayName}
+                    className="payment-avatar"
+                    imgClassName="payment-avatar-img"
+                  />
                   <div>
                     <span className="payment-name">{p.user?.displayName}</span>
                     <span className="payment-amount">{Math.round(Number(p.amount)).toLocaleString('vi-VN')}đ</span>
@@ -1430,9 +1568,10 @@ export default function SessionDetail() {
                   return (
                     <div key={g.id} className={`payment-item payment-guest ${g.isPaid ? 'guest-paid' : 'guest-pending'}`}>
                       <div className="payment-user">
-                        <span className="payment-avatar guest-avatar">
-                          {g.name?.[0]?.toUpperCase()}
-                        </span>
+                        <HitDadAvatar
+                          name={g.name}
+                          className="payment-avatar guest-avatar"
+                        />
                         <div>
                           <span className="payment-name">{g.name} <span className="guest-tag">Khách mời</span></span>
                           <span className="payment-amount">{guestAmount.toLocaleString('vi-VN')}đ</span>
@@ -1464,6 +1603,8 @@ export default function SessionDetail() {
               </div>
             </div>
           )}
+            </>
+          )}
         </div>
       )}
 
@@ -1473,22 +1614,17 @@ export default function SessionDetail() {
         onClose={() => actionLoading !== 'cancel' && setShowCancelModal(false)}
       >
         <Card className="modal-card card animate-scale-up" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-header">
-            <div>
-              <span className="modal-badge modal-badge-danger">Hủy trận đấu</span>
-              <h2 className="modal-title">Xác nhận hủy trận</h2>
-              <p className="modal-subtitle">Ghi chú này sẽ được hiển thị cho tất cả thành viên.</p>
-            </div>
-            <Button
-              className="modal-close-btn"
-              onClick={() => setShowCancelModal(false)}
-              disabled={actionLoading === 'cancel'}
-              type="button"
-              aria-label="Đóng"
-            >
-              ✕
-            </Button>
-          </div>
+          <HitDadModalHeader
+            className="modal-header"
+            badge="Hủy trận đấu"
+            badgeClassName="modal-badge modal-badge-danger"
+            title="Xác nhận hủy trận"
+            titleClassName="modal-title"
+            subtitle="Ghi chú này sẽ được hiển thị cho tất cả thành viên."
+            subtitleClassName="modal-subtitle"
+            onClose={() => setShowCancelModal(false)}
+            closeDisabled={actionLoading === 'cancel'}
+          />
 
           <form onSubmit={handleConfirmCancel} className="modal-form">
             <div className="form-group">
@@ -1533,22 +1669,17 @@ export default function SessionDetail() {
 
       <Modal isOpen={showEditModal} onClose={() => !editLoading && setShowEditModal(false)}>
         <Card className="modal-card card animate-scale-up" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <div>
-                <span className="modal-badge">Quản trị viên</span>
-                <h2 className="modal-title">Chỉnh sửa thông tin trận đấu</h2>
-                <p className="modal-subtitle">Cập nhật lịch thi đấu, địa điểm và thiết lập số lượng người</p>
-              </div>
-              <Button
-                className="modal-close-btn"
-                onClick={() => setShowEditModal(false)}
-                disabled={editLoading}
-                type="button"
-                aria-label="Đóng"
-              >
-                ✕
-              </Button>
-            </div>
+            <HitDadModalHeader
+              className="modal-header"
+              badge="Quản trị viên"
+              badgeClassName="modal-badge"
+              title="Chỉnh sửa thông tin trận đấu"
+              titleClassName="modal-title"
+              subtitle="Cập nhật lịch thi đấu, địa điểm và thiết lập số lượng người"
+              subtitleClassName="modal-subtitle"
+              onClose={() => setShowEditModal(false)}
+              closeDisabled={editLoading}
+            />
 
             <form onSubmit={handleSaveEdit} className="modal-form">
               {/* Section 1: Thông tin cơ bản */}
@@ -1789,42 +1920,87 @@ export default function SessionDetail() {
         />
       )}
 
-      {/* ====== Decline Reason Modal ====== */}
+      {/* ====== Decline Reason Modal (Figma 02f Overlay) ====== */}
       {declineModal.isOpen && (
-        <Modal isOpen={true} onClose={() => setDeclineModal(prev => ({ ...prev, isOpen: false }))}>
-          <Card className="card animate-scale-up" style={{ width: '100%', maxWidth: 450, padding: 24, background: '#ffffff', borderRadius: 12, boxSizing: 'border-box' }}>
-            <h3 style={{ margin: '0 0 8px', fontSize: '1.1rem', color: '#0f172a' }}>
-              {declineModal.isLate ? '⚠️ Báo Vắng Sát Giờ Thi Đấu' : 'Xác nhận Báo Vắng'}
-            </h3>
-            <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0 0 16px', lineHeight: 1.5 }}>
+        <Modal
+          isOpen={true}
+          onClose={() => setDeclineModal(prev => ({ ...prev, isOpen: false }))}
+          overlayClassName="hd-sheet-overlay"
+        >
+          <Card className="card hd-decline-sheet animate-scale-up" onClick={(e) => e.stopPropagation()}>
+            <div className="hd-sheet-grabber" aria-hidden="true"><span /></div>
+            <div className="hd-decline-header">
+              <div>
+                <h3 className="hd-decline-title">
+                  {declineModal.isLate ? 'Xin nghỉ sát giờ thi đấu' : 'Xin nghỉ buổi này'}
+                </h3>
+                <p className="hd-decline-sub">
+                  {session.title} · {heroDateShort}, {heroTimeRange}
+                </p>
+              </div>
+              <Button
+                type="button"
+                className="hd-decline-close"
+                onClick={() => setDeclineModal(prev => ({ ...prev, isOpen: false }))}
+                aria-label="Đóng"
+              >
+                ✕
+              </Button>
+            </div>
+
+            <div className="hd-decline-notice">
               {declineModal.isLate
-                ? 'Trận đấu sắp diễn ra trong vòng 2 tiếng (hoặc đã được Admin chốt danh sách). Việc báo vắng muộn sẽ được ghi nhận vào lịch sử vi phạm nội quy của câu lạc bộ.'
-                : 'Bạn đang xác nhận không thể tham gia trận đấu này. Vui lòng cho Admin biết lý do (nếu có).'}
-            </p>
+                ? 'Trận đấu sắp diễn ra hoặc đã chốt danh sách. Báo vắng muộn sẽ được ghi nhận để Admin sắp xếp người thay.'
+                : 'Chọn nhanh lý do bên dưới hoặc để lại lời nhắn giúp Admin dễ sắp xếp đội hình.'}
+            </div>
+
+            <div className="hd-decline-reasons">
+              <span className="form-label">Lý do nhanh</span>
+              <div className="hd-reason-chips">
+                {['Ốm / chấn thương', 'Việc gấp', 'Kẹt xe', 'Thời tiết xấu', 'Lý do khác'].map((reasonLabel) => {
+                  const isActive = declineModal.reason === reasonLabel;
+                  return (
+                    <Button
+                      key={reasonLabel}
+                      type="button"
+                      className={`hd-reason-chip ${isActive ? 'active' : ''}`}
+                      onClick={() => setDeclineModal(prev => ({ ...prev, reason: reasonLabel }))}
+                    >
+                      {reasonLabel}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="form-group" style={{ marginBottom: 16 }}>
-              <label className="form-label" style={{ fontWeight: 600, fontSize: '0.85rem' }}>Lý do báo vắng (tùy chọn):</label>
+              <label className="form-label">Nhắn admin (tùy chọn)</label>
               <Textarea
                 className="form-input"
                 rows={3}
-                placeholder="VD: Bận việc đột xuất, chấn thương, ốm sốt..."
+                maxLength={200}
+                placeholder="VD: Có thể nhờ bạn dự bị vào thay..."
                 value={declineModal.reason}
                 onChange={(e) => setDeclineModal(prev => ({ ...prev, reason: e.target.value }))}
                 style={{ resize: 'vertical' }}
               />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+
+            <div className="hd-decline-actions">
               <Button
-                className="btn btn-ghost btn-sm"
-                onClick={() => setDeclineModal(prev => ({ ...prev, isOpen: false }))}
-              >
-                Hủy bỏ
-              </Button>
-              <Button
-                className="btn btn-danger btn-sm"
+                className="btn btn-primary btn-lg"
+                style={{ width: '100%' }}
                 onClick={() => submitVote('DECLINE', declineModal.reason)}
                 disabled={actionLoading === 'vote'}
               >
-                {actionLoading === 'vote' ? 'Đang gửi...' : 'Xác nhận Báo vắng'}
+                {actionLoading === 'vote' ? 'Đang gửi...' : 'Gửi xác nhận xin nghỉ'}
+              </Button>
+              <Button
+                className="btn btn-ghost btn-sm"
+                style={{ color: 'var(--hd-blue)' }}
+                onClick={() => setDeclineModal(prev => ({ ...prev, isOpen: false }))}
+              >
+                Thôi, vẫn đi
               </Button>
             </div>
           </Card>

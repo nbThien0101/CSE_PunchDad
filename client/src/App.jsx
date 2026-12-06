@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
+import { NotificationProvider } from './context/NotificationContext';
 import Layout from './components/Layout/Layout';
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
@@ -12,8 +13,8 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Members = lazy(() => import('./pages/Members'));
 const FeedbackAdmin = lazy(() => import('./pages/FeedbackAdmin'));
 
-function ProtectedRoute({ children }) {
-  const { user, loading } = useAuth();
+function AppShellRoute({ children }) {
+  const { loading } = useAuth();
 
   if (loading) {
     return (
@@ -24,23 +25,19 @@ function ProtectedRoute({ children }) {
     );
   }
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
   return children;
 }
 
 function AdminRoute({ children }) {
-  const { user } = useAuth();
-  if (user?.role !== 'ADMIN') {
+  const { isAdmin } = useAuth();
+  if (!isAdmin) {
     return <Navigate to="/" replace />;
   }
   return children;
 }
 
 function GuestRoute({ children }) {
-  const { user, loading } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   if (loading) {
     return (
       <div className="loading-screen">
@@ -48,7 +45,7 @@ function GuestRoute({ children }) {
       </div>
     );
   }
-  if (user) {
+  if (isAuthenticated) {
     return <Navigate to="/" replace />;
   }
   return children;
@@ -56,30 +53,34 @@ function GuestRoute({ children }) {
 
 function App() {
   return (
-    <BrowserRouter><Suspense fallback={<div className="loading-screen"><div className="spinner" /><p>Đang tải giao diện…</p></div>}>
-      <Routes>
-        {/* Public routes */}
-        <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
-        <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
-        <Route path="/forgot-password" element={<GuestRoute><ForgotPassword /></GuestRoute>} />
+    <BrowserRouter>
+      <NotificationProvider>
+        <Suspense fallback={<div className="loading-screen"><div className="spinner" /><p>Đang tải giao diện…</p></div>}>
+          <Routes>
+            {/* Auth routes */}
+            <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+            <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+            <Route path="/forgot-password" element={<GuestRoute><ForgotPassword /></GuestRoute>} />
 
-        {/* Protected routes */}
-        <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-          <Route index element={<Dashboard />} />
-          <Route path="/sessions/:id" element={<SessionDetail />} />
-          <Route
-            path="/sessions/new"
-            element={<AdminRoute><CreateSession /></AdminRoute>}
-          />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/members" element={<Members />} />
-          <Route path="/feedback" element={<AdminRoute><FeedbackAdmin /></AdminRoute>} />
-        </Route>
+            {/* App shell (supports read-only Guest mode and Club Members) */}
+            <Route element={<AppShellRoute><Layout /></AppShellRoute>}>
+              <Route index element={<Dashboard />} />
+              <Route path="/sessions/:id" element={<SessionDetail />} />
+              <Route
+                path="/sessions/new"
+                element={<AdminRoute><CreateSession /></AdminRoute>}
+              />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/members" element={<Members />} />
+              <Route path="/feedback" element={<AdminRoute><FeedbackAdmin /></AdminRoute>} />
+            </Route>
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense></BrowserRouter>
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </NotificationProvider>
+    </BrowserRouter>
   );
 }
 

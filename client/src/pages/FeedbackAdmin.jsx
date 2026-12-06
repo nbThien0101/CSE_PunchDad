@@ -1,4 +1,4 @@
-import { Button, Card, Select, Textarea } from '../components/ui/index.jsx';
+import { Button, Card, HitDadAvatar, HitDadHero, Select, Textarea } from '../components/ui/index.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { feedbackAPI } from '../services/api';
 import Toast from '../components/Toast/Toast';
@@ -95,17 +95,18 @@ export default function FeedbackAdmin() {
       <Toast message={error} type="error" onClose={() => setError('')} duration={6000} />
       {!error && <Toast message={success} type="success" onClose={() => setSuccess('')} />}
 
-      <div className="feedback-admin-header">
-        <div>
-          <span className="feedback-admin-eyebrow">Trung tâm phản hồi</span>
-          <h1 className="page-title">Ý kiến người dùng</h1>
-          <p className="page-subtitle">Lắng nghe, ưu tiên và theo dõi những điều cần cải thiện.</p>
-        </div>
-        <Button className="btn btn-outline btn-sm" type="button" onClick={loadFeedbacks} disabled={loading}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 11a8.1 8.1 0 1 0 .5 4M20 4v7h-7" /></svg>
-          Làm mới
-        </Button>
-      </div>
+      <HitDadHero
+        className="feedback-admin-header"
+        eyebrow="Trung tâm phản hồi"
+        title="Ý kiến người dùng"
+        subtitle="Lắng nghe, ưu tiên và theo dõi những điều cần cải thiện."
+        actions={(
+          <Button className="btn btn-outline btn-sm" type="button" onClick={loadFeedbacks} disabled={loading}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 11a8.1 8.1 0 1 0 .5 4M20 4v7h-7" /></svg>
+            Làm mới
+          </Button>
+        )}
+      />
 
       <div className="feedback-stats">
         {[
@@ -162,9 +163,11 @@ export default function FeedbackAdmin() {
                     </div>
                     <p>{item.message}</p>
                     <div className="feedback-author-row">
-                      <span className="feedback-author-avatar">
-                        {item.user.avatar ? <img src={item.user.avatar} alt="" /> : item.user.displayName?.[0]?.toUpperCase()}
-                      </span>
+                      <HitDadAvatar
+                        src={item.user.avatar}
+                        name={item.user.displayName}
+                        className="feedback-author-avatar"
+                      />
                       <span><strong>{item.user.displayName}</strong><small>@{item.user.username}</small></span>
                       {item.rating && <span className="feedback-rating-summary">{'★'.repeat(item.rating)}<small>{RATING_LABELS[item.rating]}</small></span>}
                       {item.pagePath && <code title={item.pagePath}>{item.pagePath}</code>}

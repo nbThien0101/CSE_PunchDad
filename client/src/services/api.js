@@ -24,11 +24,43 @@ const fetchWithAuth = async (url, options = {}) => {
       config.headers.Authorization = `Bearer ${localStorage.getItem('accessToken')}`;
       return fetch(`${API_BASE}${url}`, config);
     }
-    // Refresh failed → logout
+    // Refresh failed → clear stored tokens; avoid redirecting during silent /auth/me hydration
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
-    window.location.href = '/login';
+    if (url !== '/auth/me') {
+      window.location.href = '/login';
+    }
     return response;
+  }
+
+  return response;
+};
+
+/**
+ * Optional-auth fetch wrapper for public read-only endpoints.
+ * Attaches bearer token if present; falls back to anonymous read without redirecting on 401.
+ */
+const fetchPublicOrAuth = async (url, options = {}) => {
+  const token = localStorage.getItem('accessToken');
+  const buildConfig = (authToken) => ({
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(authToken && { Authorization: `Bearer ${authToken}` }),
+      ...options.headers,
+    },
+  });
+
+  const response = await fetch(`${API_BASE}${url}`, buildConfig(token));
+
+  if (response.status === 401 && token) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      return fetch(`${API_BASE}${url}`, buildConfig(localStorage.getItem('accessToken')));
+    }
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    return fetch(`${API_BASE}${url}`, buildConfig(null));
   }
 
   return response;
@@ -56,6 +88,24 @@ const refreshAccessToken = async () => {
   }
 };
 
+const parseJsonResponse = async (res) => {
+  const text = await res.text();
+  if (!text) {
+    return {
+      success: false,
+      message: res.ok ? '' : 'Không thể kết nối máy chủ API. Vui lòng kiểm tra server backend.',
+    };
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {
+      success: false,
+      message: 'Phản hồi từ máy chủ không hợp lệ.',
+    };
+  }
+};
+
 // ==========================================
 // Auth API
 // ==========================================
@@ -66,7 +116,7 @@ export const authAPI = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
-    return res.json();
+    return parseJsonResponse(res);
   },
 
   login: async (data) => {
@@ -75,12 +125,12 @@ export const authAPI = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
-    return res.json();
+    return parseJsonResponse(res);
   },
 
   getMe: async () => {
     const res = await fetchWithAuth('/auth/me');
-    return res.json();
+    return parseJsonResponse(res);
   },
 
   sendOTP: async (payload) => {
@@ -90,7 +140,7 @@ export const authAPI = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    return res.json();
+    return parseJsonResponse(res);
   },
 
   verifyOTP: async (email, otp) => {
@@ -99,7 +149,7 @@ export const authAPI = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, otp }),
     });
-    return res.json();
+    return parseJsonResponse(res);
   },
 
   forgotPasswordSendOTP: async (emailOrUsername) => {
@@ -108,7 +158,7 @@ export const authAPI = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ emailOrUsername }),
     });
-    return res.json();
+    return parseJsonResponse(res);
   },
 
   forgotPasswordVerifyOTP: async (email, otp) => {
@@ -117,7 +167,7 @@ export const authAPI = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, otp }),
     });
-    return res.json();
+    return parseJsonResponse(res);
   },
 
   resetPassword: async (data) => {
@@ -126,7 +176,7 @@ export const authAPI = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
-    return res.json();
+    return parseJsonResponse(res);
   },
 };
 
@@ -143,13 +193,13 @@ export const sessionsAPI = {
   },
   getAll: async (status) => {
     const query = status ? `?status=${status}` : '';
-    const res = await fetchWithAuth(`/sessions${query}`);
-    return res.json();
+    const res = await fetchPublicOrAuth(`/sessions${query}`);
+    return parseJsonResponse(res);
   },
 
   getById: async (id) => {
-    const res = await fetchWithAuth(`/sessions/${id}`);
-    return res.json();
+    const res = await fetchPublicOrAuth(`/sessions/${id}`);
+    return parseJsonResponse(res);
   },
 
   create: async (data) => {
@@ -233,8 +283,8 @@ export const votesAPI = {
   },
 
   getBySession: async (sessionId) => {
-    const res = await fetchWithAuth(`/votes/session/${sessionId}`);
-    return res.json();
+    const res = await fetchPublicOrAuth(`/votes/session/${sessionId}`);
+    return parseJsonResponse(res);
   },
 
   adminAdjust: async ({ sessionId, userId, status, reason, timeSlotIds = [] }) => {
@@ -369,8 +419,8 @@ export const usersAPI = {
   },
 
   getMembers: async () => {
-    const res = await fetchWithAuth('/users/members');
-    return res.json();
+    const res = await fetchPublicOrAuth('/users/members');
+    return parseJsonResponse(res);
   },
 
   exportMembersExcel: async () => {
@@ -507,6 +557,110 @@ export const feedbackAPI = {
     const res = await fetchWithAuth(`/feedback/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+};
+
+// ==========================================
+// Notifications & Push API
+// ==========================================
+export const notificationsAPI = {
+  getConfig: async () => {
+    const res = await fetch(`${API_BASE}/notifications/config`);
+    return res.json();
+  },
+
+  getSubscriptions: async () => {
+    const res = await fetchWithAuth('/notifications/subscriptions');
+    return res.json();
+  },
+
+  registerSubscription: async (payload) => {
+    const res = await fetchWithAuth('/notifications/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
+  unregisterSubscription: async (payload) => {
+    const res = await fetchWithAuth('/notifications/subscriptions', {
+      method: 'DELETE',
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
+  unregisterSubscriptionWithToken: async (payload, accessToken) => {
+    if (!accessToken) return { deletedCount: 0 };
+    const res = await fetch(`${API_BASE}/notifications/subscriptions`, {
+      method: 'DELETE',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    return res.json().catch(() => ({}));
+  },
+
+  deleteSubscriptionById: async (id) => {
+    const res = await fetchWithAuth(`/notifications/subscriptions/${id}`, {
+      method: 'DELETE',
+    });
+    return res.json();
+  },
+
+  sendTest: async (payload = {}) => {
+    const res = await fetchWithAuth('/notifications/test', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
+  sendAdminBroadcast: async (payload) => {
+    const res = await fetchWithAuth('/notifications/send', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
+  list: async ({ page = 1, limit = 20, unreadOnly = false } = {}) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(limit),
+    });
+    if (unreadOnly) params.set('unreadOnly', 'true');
+    const res = await fetchWithAuth(`/notifications?${params.toString()}`);
+    return res.json();
+  },
+
+  getUnreadCount: async () => {
+    const res = await fetchWithAuth('/notifications/unread-count');
+    return res.json();
+  },
+
+  markAsRead: async (id) => {
+    const res = await fetchWithAuth(`/notifications/${id}/read`, {
+      method: 'PUT',
+    });
+    return res.json();
+  },
+
+  markAllAsRead: async () => {
+    const res = await fetchWithAuth('/notifications/read-all', {
+      method: 'PUT',
+    });
+    return res.json();
+  },
+
+  deleteNotification: async (id) => {
+    const res = await fetchWithAuth(`/notifications/${id}`, {
+      method: 'DELETE',
     });
     return res.json();
   },

@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Input } from '../components/ui/index.jsx';
+import { Alert, Button, Card, HitDadAuthHeader, Input } from '../components/ui/index.jsx';
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authAPI } from '../services/api';
@@ -190,11 +190,10 @@ export default function ForgotPassword() {
   return (
     <div className="auth-page">
       <Card className="auth-card animate-slide-up">
-        <div className="auth-header">
-          <img src="/logo.svg" width="88" height="88" alt="CSE HitDad" className="auth-logo-img" />
-          <h1 className="auth-title">Quên mật khẩu</h1>
-          <p className="auth-subtitle">Khôi phục quyền truy cập vào tài khoản CLB</p>
-        </div>
+        <HitDadAuthHeader
+          title="Quên mật khẩu"
+          subtitle="Khôi phục quyền truy cập vào tài khoản CLB"
+        />
 
         {/* Step Indicator (1 -> 2 -> 3) */}
         {step <= 3 && (

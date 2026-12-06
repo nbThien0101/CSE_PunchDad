@@ -1,23 +1,51 @@
+/* ==========================================
+   HitDad Profile Page (Figma 05 Tài khoản)
+   ========================================== */
 .profile-page {
-  max-width: 600px;
+  max-width: 680px;
   margin: 0 auto;
 }
 
-.profile-page .page-subtitle {
-  margin-bottom: var(--space-8);
+.profile-page > .page-title {
+  font-family: var(--font-display);
+  font-size: 2.15rem;
+  font-weight: 700;
+  color: var(--hd-navy);
+  margin: 0 0 4px;
 }
 
+.profile-page .page-subtitle {
+  color: var(--hd-ink-2);
+  font-size: 0.875rem;
+  margin: 0 0 20px;
+}
+
+/* Main Profile Card: Cobalt Hero Header + Grouped Info Rows */
 .profile-card {
-  margin-bottom: var(--space-6);
+  margin-bottom: 16px;
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1.5px solid var(--hd-line);
+  background: var(--hd-white);
 }
 
 .profile-header {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  gap: var(--space-5);
-  margin-bottom: var(--space-8);
-  padding-bottom: var(--space-6);
-  border-bottom: 1px solid var(--border-color);
+  gap: 16px;
+  padding: 24px 24px 22px;
+  margin-bottom: 0;
+  border-bottom: none;
+  background-color: var(--hd-blue);
+  color: var(--hd-white);
+}
+
+.profile-header > :not(.hd-pitch-lines) {
+  position: relative;
+  z-index: 2;
 }
 
 .profile-avatar-wrapper {
@@ -26,33 +54,31 @@
 }
 
 .profile-avatar {
-  width: 72px;
-  height: 72px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(135deg, var(--primary-500), var(--primary-300));
-  color: white;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--hd-sky);
+  color: var(--hd-blue);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
-  font-size: 1.6rem;
-  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 1.5rem;
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  border: 3px solid var(--surface-card, #ffffff);
+  border: 2.5px solid var(--hd-white);
+  box-shadow: 0 4px 14px rgba(10, 42, 107, 0.24);
+  transition: transform 0.2s ease;
 }
 
 .profile-avatar:hover {
   transform: scale(1.04);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
 }
 
 .profile-avatar.has-preview {
-  border-color: var(--primary-500);
-  box-shadow: 0 0 0 3px rgba(59, 91, 255, 0.3);
+  border-color: #fde68a;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
 }
 
 .profile-avatar-img {
@@ -66,302 +92,202 @@
   position: absolute;
   bottom: -2px;
   right: -2px;
-  background: var(--surface-card, #ffffff);
-  border: 1px solid var(--border-color);
-  width: 26px;
-  height: 26px;
+  background: var(--hd-white);
+  color: var(--hd-blue);
+  border: 1.5px solid var(--hd-line);
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.85rem;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
   pointer-events: none;
   z-index: 2;
 }
 
 .profile-header-info {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .profile-name {
-  font-size: 1.3rem;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.05;
+  color: var(--hd-white);
+  margin: 0;
 }
 
 .profile-username {
   font-size: 0.85rem;
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .avatar-preview-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.avatar-preview-actions .btn-primary {
+  background: var(--hd-white);
+  color: var(--hd-blue);
+  border-color: var(--hd-white);
+}
+
+.avatar-preview-actions .btn-ghost {
+  color: var(--hd-white);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .avatar-delete-link {
-  margin-top: var(--space-1);
+  margin-top: 4px;
 }
 
 .btn-text-danger {
-  background: none;
+  background: rgba(255, 255, 255, 0.16);
   border: none;
-  color: #ef4444;
-  font-size: 0.78rem;
+  color: #fecaca;
+  font-size: 0.76rem;
+  font-weight: 600;
   cursor: pointer;
-  padding: 2px 0;
+  padding: 4px 10px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  opacity: 0.85;
-  transition: opacity 0.2s ease, text-decoration 0.2s ease;
 }
 
 .btn-text-danger:hover {
-  opacity: 1;
-  text-decoration: underline;
+  background: rgba(255, 255, 255, 0.26);
+  color: var(--hd-white);
 }
 
 .profile-edit-btn {
   margin-left: auto;
   flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.3) !important;
+  color: var(--hd-white) !important;
+  border-radius: 999px !important;
+  min-height: 36px;
+}
+
+.profile-edit-btn:hover {
+  background: rgba(255, 255, 255, 0.3) !important;
 }
 
 .profile-fields {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  padding: 6px 22px;
 }
 
 .profile-field {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hd-line);
+}
+
+.profile-field:last-child {
+  border-bottom: none;
 }
 
 .profile-field-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  color: var(--hd-ink-2);
+  font-weight: 500;
 }
 
 .profile-field-value {
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--hd-navy);
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
-/* ====== Edit Form ====== */
 .profile-edit-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: 14px;
+  padding: 20px 22px 22px;
 }
 
 .profile-edit-form .form-group {
-  gap: var(--space-2);
+  margin-bottom: 0;
 }
 
 .profile-edit-form .required {
-  color: var(--danger-500);
+  color: var(--hd-danger);
 }
 
 .profile-edit-actions {
   display: flex;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border-color);
-  margin-top: var(--space-2);
+  gap: 10px;
+  margin-top: 6px;
 }
 
-/* ====== QR Code Card ====== */
-.profile-qr-card {
-  margin-bottom: var(--space-6);
+/* Security Card (InfoRow style) */
+.profile-security-card {
+  margin-bottom: 16px;
+  padding: 20px 22px !important;
+  border-radius: 20px;
+  border: 1.5px solid var(--hd-line);
 }
 
-.profile-qr-header {
-  margin-bottom: var(--space-6);
+.profile-card-header {
+  margin-bottom: 14px;
 }
 
-.profile-qr-header h3 {
-  font-size: 1.05rem;
-  font-weight: 700;
-  margin-bottom: var(--space-1);
-}
-
-.profile-qr-header .text-muted {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.qr-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-8);
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-.qr-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-5);
-}
-
-/* QR Image */
-.qr-image-container {
-  position: relative;
-  display: flex;
-  justify-content: center;
-}
-
-.qr-image {
-  max-width: 280px;
-  max-height: 280px;
-  width: 100%;
-  height: auto;
-  border-radius: var(--radius-lg);
-  border: 2px solid var(--border-color);
-  object-fit: contain;
-  background: white;
-  padding: var(--space-2);
-  transition: all var(--duration-normal) var(--ease-out);
-}
-
-.qr-image:hover {
-  box-shadow: var(--shadow-lg);
-  transform: scale(1.02);
-}
-
-.qr-preview-border {
-  border-color: var(--primary-400);
-  border-style: dashed;
-  box-shadow: 0 0 0 4px rgba(59, 91, 255, 0.1);
-}
-
-.qr-preview-badge {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
-  color: white;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-full);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: 0 2px 8px rgba(59, 91, 255, 0.3);
-}
-
-/* Upload Area */
-.qr-upload-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-10) var(--space-8);
-  border: 2px dashed var(--border-color);
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  transition: all var(--duration-normal) var(--ease-out);
-  width: 100%;
-  background: var(--gray-50);
-}
-
-.qr-upload-area:hover {
-  border-color: var(--primary-400);
-  background: var(--primary-50);
-  transform: translateY(-2px);
-}
-
-.qr-upload-icon {
-  font-size: 2.5rem;
-  margin-bottom: var(--space-2);
-  animation: bounceLight 2s ease-in-out infinite;
-}
-
-@keyframes bounceLight {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-
-.qr-upload-text {
+.profile-card-title-group h3 {
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--hd-navy);
+  margin: 0 0 2px;
 }
 
-.qr-upload-hint {
+.profile-card-title-group .text-muted {
   font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.qr-file-input {
-  display: none;
-}
-
-/* QR Actions */
-.qr-actions {
-  display: flex;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-/* ====== Danger Zone ====== */
-.profile-danger {
-  border-color: rgba(239, 68, 68, 0.2);
-}
-
-.profile-danger h3 {
-  font-size: 0.95rem;
-  margin-bottom: var(--space-2);
-}
-
-/* ====== Account & Security Card ====== */
-.profile-security-card {
-  margin-bottom: var(--space-6);
+  color: var(--hd-ink-2);
+  margin: 0;
 }
 
 .security-credentials-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-4);
 }
 
 .credential-row {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  background: var(--bg-primary, #ffffff);
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-lg);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--hd-line);
 }
 
-.credential-row:hover {
-  border-color: var(--primary-300, #93c5fd);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+.credential-row:first-child {
+  border-top: none;
+  padding-top: 4px;
+}
+
+.credential-row:last-child {
+  padding-bottom: 2px;
 }
 
 .credential-icon-box {
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius-md);
-  background: rgba(59, 130, 246, 0.08);
-  color: var(--primary-600, #2563eb);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--hd-sky);
+  color: var(--hd-blue);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -378,104 +304,229 @@
 
 .credential-label {
   font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
+  color: var(--hd-ink-2);
 }
 
 .credential-val-box {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .credential-val-text {
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text-primary);
-  word-break: break-all;
+  color: var(--hd-navy);
+  overflow-wrap: anywhere;
 }
 
 .credential-pwd-mask {
   letter-spacing: 2px;
-  font-size: 1.1rem;
-  color: var(--text-secondary);
+  color: var(--hd-ink-2);
 }
 
 .btn-copy-tag {
-  background: rgba(0, 0, 0, 0.04);
-  border: 1px solid var(--border-color);
-  color: var(--text-secondary);
-  padding: 2px 8px;
-  font-size: 0.7rem;
+  background: var(--hd-sky);
+  border: none;
+  color: var(--hd-blue);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.72rem;
   font-weight: 600;
-  border-radius: var(--radius-full);
   cursor: pointer;
-  transition: all var(--transition-fast);
 }
 
 .btn-copy-tag:hover {
-  background: var(--primary-50);
-  color: var(--primary-600);
-  border-color: var(--primary-300);
+  background: #dce7ff;
 }
 
 .credential-note {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  margin-top: 2px;
+  font-size: 0.74rem;
+  color: var(--hd-ink-2);
 }
 
 .credential-change-btn {
   flex-shrink: 0;
 }
 
-.badge-neutral {
-  background: #f1f5f9;
-  color: #475569;
+/* QR Code Card (Figma 05 dashed QR box) */
+.profile-qr-card {
+  margin-bottom: 16px;
+  padding: 20px 22px !important;
+  border-radius: 20px;
+  border: 1.5px solid var(--hd-line);
 }
 
-/* ==========================================
-   Change Password Modal
-   ========================================== */
-.modal-change-password {
-  max-width: 480px;
-  width: 92vw;
+.profile-qr-header {
+  margin-bottom: 14px;
 }
 
-.cpw-card {
-  width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
+.profile-qr-header h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--hd-navy);
+  margin: 0 0 2px;
+}
+
+.profile-qr-header .text-muted {
+  font-size: 0.8rem;
+  color: var(--hd-ink-2);
+  margin: 0;
+}
+
+.qr-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px;
+  color: var(--hd-ink-2);
+}
+
+.qr-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.qr-image-container {
+  position: relative;
+  display: inline-block;
+}
+
+.qr-image {
+  max-width: 240px;
+  max-height: 280px;
   border-radius: 16px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25);
+  border: 1.5px solid var(--hd-line);
+  object-fit: contain;
+  background: var(--hd-white);
+  padding: 8px;
+}
+
+.qr-preview-border {
+  border-color: var(--hd-blue);
+  box-shadow: 0 0 0 4px rgba(21, 70, 200, 0.14);
+}
+
+.qr-preview-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--hd-blue);
+  color: var(--hd-white);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.qr-upload-area {
+  width: 100%;
+  border: 1.5px dashed var(--hd-line);
+  border-radius: 20px;
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--hd-done);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.qr-upload-area:hover {
+  border-color: var(--hd-blue);
+  background: var(--hd-selected);
+}
+
+.qr-upload-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--hd-sky);
+  margin-bottom: 10px;
+}
+
+.qr-upload-icon svg {
+  stroke: var(--hd-blue);
+}
+
+.qr-upload-text {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--hd-navy);
+  margin: 0 0 4px;
+}
+
+.qr-upload-hint {
+  font-size: 0.75rem;
+  color: var(--hd-ink-2);
+  margin: 0;
+}
+
+.qr-file-input {
+  display: none;
+}
+
+.qr-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Danger / Logout Card */
+.profile-danger {
+  padding: 18px 22px !important;
+  border-radius: 20px;
+  border: 1.5px solid var(--hd-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.profile-danger h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--hd-navy);
+  margin: 0 0 2px;
+}
+
+/* Change Password Modal */
+.modal-change-password .cpw-card {
+  width: 100%;
+  max-width: 460px;
+  border-radius: 20px;
+  border: 1.5px solid var(--hd-line);
+  overflow: hidden;
   padding: 0;
 }
 
 .cpw-card .modal-header {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
-  padding: 24px 24px 16px 24px;
-  border-bottom: 1px solid #f1f5f9;
+  align-items: flex-start;
+  padding: 20px 22px;
+  background: var(--hd-blue);
+  color: var(--hd-white);
 }
 
 .modal-title-with-icon {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 12px;
 }
 
 .modal-header-icon-box {
   width: 40px;
   height: 40px;
-  border-radius: var(--radius-md);
-  background: rgba(59, 130, 246, 0.1);
-  color: var(--primary-600);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--hd-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -483,59 +534,42 @@
 }
 
 .cpw-card .modal-title {
-  font-size: 1.15rem;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
   font-weight: 700;
+  color: var(--hd-white);
   margin: 0;
-  color: #0f172a;
-  letter-spacing: -0.01em;
+  line-height: 1.05;
 }
 
 .cpw-card .modal-subtitle {
   font-size: 0.8rem;
-  color: var(--text-muted);
-  margin: 2px 0 0 0;
+  color: rgba(255, 255, 255, 0.86);
+  margin: 3px 0 0;
 }
 
 .cpw-card .modal-close-btn {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  font-size: 1.15rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--hd-white);
+  border: none;
   cursor: pointer;
-  color: #64748b;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-  flex-shrink: 0;
-}
-
-.cpw-card .modal-close-btn:hover {
-  background-color: #f1f5f9;
-  color: #0f172a;
-  border-color: #cbd5e1;
 }
 
 .cpw-body {
-  padding: 20px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  padding: 20px 22px 8px;
 }
 
 .cpw-footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-3);
-  padding: 16px 24px;
-  border-top: 1px solid #f1f5f9;
-  background: #f8fafc;
-  border-radius: 0 0 16px 16px;
+  gap: 10px;
+  padding: 14px 22px 20px;
+  border-top: 1px solid var(--hd-line-soft);
 }
 
-/* Password input with toggle button inside profile modal */
 .modal-change-password .password-input-wrapper {
   position: relative;
   display: flex;
@@ -543,73 +577,89 @@
 }
 
 .modal-change-password .password-input {
+  padding-right: 44px;
   width: 100%;
-  padding-right: 42px;
 }
 
 .modal-change-password .password-toggle-btn {
   position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
+  right: 10px;
   background: none;
   border: none;
-  padding: 4px;
-  color: var(--text-muted);
+  color: var(--hd-ink-2);
   cursor: pointer;
+  padding: 4px;
+}
+
+.profile-guest-body {
+  padding: 22px 24px 24px;
+}
+
+.profile-guest-lead {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--hd-ink-2);
+}
+
+.profile-guest-perks {
+  margin: 0 0 20px;
+  padding-left: 18px;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  transition: color var(--transition-fast);
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--hd-navy);
 }
 
-.modal-change-password .password-toggle-btn:hover {
-  color: var(--text-primary);
+.profile-guest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-/* ====== Responsive ====== */
-@media (max-width: 580px) {
+.alert-info {
+  background: var(--hd-sky);
+  border: 1.5px solid var(--hd-line);
+  color: var(--hd-navy);
+}
+
+@media (max-width: 768px) {
+  .profile-page > .page-title,
+  .profile-page > .page-subtitle {
+    display: none;
+  }
+
+  .profile-card {
+    margin-left: -16px;
+    margin-right: -16px;
+    border-radius: 0 0 20px 20px;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+  }
+
+  .profile-header {
+    padding: 16px 20px 22px;
+  }
+}
+
+@media (max-width: 480px) {
   .credential-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
+    flex-wrap: wrap;
   }
 
   .credential-change-btn {
     width: 100%;
   }
-}
 
-@media (max-width: 480px) {
-  .profile-header {
-    flex-wrap: wrap;
-  }
-
-  .profile-edit-btn {
-    margin-left: 0;
-    width: 100%;
-  }
-
-  .profile-edit-actions {
+  .profile-field {
     flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
   }
 
-  .profile-edit-actions .btn {
-    width: 100%;
-  }
-
-  .qr-image {
-    max-width: 220px;
-    max-height: 220px;
-  }
-
-  .qr-actions {
-    flex-direction: column;
-    width: 100%;
-  }
-
-  .qr-actions .btn {
-    width: 100%;
+  .profile-field-value {
+    text-align: left;
   }
 }

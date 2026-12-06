@@ -2,25 +2,26 @@
    Admin Adjust Vote Modal Styles
    ========================================== */
 .admin-vote-modal-card {
-  background: var(--bg-card, #ffffff);
-  border-radius: var(--radius-xl, 16px);
+  background: var(--hd-card, #ffffff);
+  border-radius: 20px;
   width: 100%;
   max-width: 540px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 20px 50px rgba(10, 42, 107, 0.22);
   overflow: hidden;
-  border: 1px solid var(--border-color, #e2e8f0);
+  border: 1.5px solid var(--hd-line, #d3ddf2);
 }
 
 .admin-vote-modal-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
-  background: #f8fafc;
+  padding: 18px 22px;
+  border-bottom: none;
+  background: var(--hd-blue, #1546c8);
+  color: #ffffff;
 }
 
 .admin-vote-header-info {
@@ -31,40 +32,42 @@
 
 .admin-vote-header-badge {
   display: inline-block;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #6366f1;
-  background: #eef2ff;
-  border: 1px solid #c7d2fe;
-  padding: 2px 8px;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 2px 9px;
   border-radius: 9999px;
   width: fit-content;
 }
 
 .admin-vote-modal-title {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: var(--text-primary, #0f172a);
+  font-family: var(--font-display, 'Barlow Condensed', sans-serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #ffffff;
   margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
 }
 
 .admin-vote-modal-sub {
   font-size: 0.825rem;
-  color: var(--text-secondary, #64748b);
+  color: rgba(255, 255, 255, 0.84);
   margin: 0;
 }
 
 .admin-vote-close-btn {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.16);
   border: none;
-  font-size: 1.2rem;
-  color: var(--text-secondary, #64748b);
+  font-size: 1.15rem;
+  color: #ffffff;
   cursor: pointer;
-  padding: 6px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
   transition: all 0.2s;
   display: flex;
   align-items: center;
@@ -73,8 +76,8 @@
 }
 
 .admin-vote-close-btn:hover {
-  background: #f1f5f9;
-  color: var(--text-primary, #0f172a);
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
 }
 
 .admin-vote-modal-body {
@@ -161,7 +164,7 @@
 }
 
 .admin-vote-time-slot-option input {
-  accent-color: #2563eb;
+  accent-color: var(--hd-blue, #1546c8);
 }
 
 @media (max-width: 520px) {
@@ -205,8 +208,8 @@
 .admin-vote-member-list {
   max-height: 190px;
   overflow-y: auto;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-md, 8px);
+  border: 1.5px solid var(--hd-line, #d3ddf2);
+  border-radius: 14px;
   background: #ffffff;
   margin-top: 4px;
 }
@@ -215,9 +218,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 9px 12px;
   cursor: pointer;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--hd-line-soft, #eef2fa);
   transition: background 0.15s ease;
 }
 
@@ -226,20 +229,20 @@
 }
 
 .admin-vote-member-item:hover {
-  background: #f8fafc;
+  background: var(--hd-done, #f7f9fe);
 }
 
 .admin-vote-member-item.selected {
-  background: #eff6ff;
-  border-left: 3px solid #3b82f6;
+  background: var(--hd-sky, #e9f0ff);
+  border-left: 3px solid var(--hd-blue, #1546c8);
 }
 
 .admin-vote-member-avatar {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #cbd5e1;
-  color: #334155;
+  background: var(--hd-sky, #e9f0ff);
+  color: var(--hd-blue, #1546c8);
   font-size: 0.85rem;
   font-weight: 700;
   display: flex;
@@ -266,7 +269,7 @@
 .admin-vote-member-name {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text-primary, #0f172a);
+  color: var(--hd-navy, #0a2a6b);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -274,7 +277,7 @@
 
 .admin-vote-member-sub {
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--hd-ink-2, #4a5878);
 }
 
 .admin-vote-gk-tag {
@@ -372,8 +375,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  border: 2px solid var(--border-color, #e2e8f0);
-  border-radius: 10px;
+  border: 1.5px solid var(--hd-line, #d3ddf2);
+  border-radius: 14px;
   padding: 10px 12px;
   cursor: pointer;
   background: #ffffff;
@@ -384,13 +387,13 @@
   position: absolute;
   top: 10px;
   right: 10px;
-  accent-color: #3b82f6;
+  accent-color: var(--hd-blue, #1546c8);
   margin: 0;
 }
 
 .admin-status-option:hover {
-  border-color: #94a3b8;
-  background: #f8fafc;
+  border-color: var(--hd-blue, #1546c8);
+  background: var(--hd-selected, #f4f7ff);
 }
 
 .admin-status-option.active {
@@ -447,12 +450,12 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  border-radius: 8px;
-  padding: 8px 12px;
+  background: var(--hd-sky, #e9f0ff);
+  border: 1.5px dashed var(--hd-line, #d3ddf2);
+  border-radius: 12px;
+  padding: 10px 12px;
   font-size: 0.78rem;
-  color: #475569;
+  color: var(--hd-navy, #0a2a6b);
 }
 
 .notice-icon {
@@ -465,6 +468,6 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-color, #e2e8f0);
+  padding-top: 12px;
+  border-top: 1px solid var(--hd-line-soft, #eef2fa);
 }

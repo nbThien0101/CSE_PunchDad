@@ -103,3 +103,5 @@ const DialogContent = forwardRef((props, forwardedRef) => {
 });
 DialogContent.displayName = 'GluestackWebDialogContent';
 GluestackModal.Content = DialogContent;
+
+export * from './HitDadIcons.jsx';
