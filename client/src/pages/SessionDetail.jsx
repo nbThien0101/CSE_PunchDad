@@ -120,6 +120,31 @@ export default function SessionDetail() {
     }
   }, [id, isClubMember]);
 
+  const myPayment = isClubMember ? payments.find(p => p.user?.id === user?.id) : null;
+
+  useEffect(() => {
+    if (loading || !session) return;
+    const params = new URLSearchParams(location.search);
+    const wantsOpenPayment = params.get('openPayment') === '1';
+    const wantsPaymentSection = location.hash === '#payment' || wantsOpenPayment;
+    if (!wantsPaymentSection) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      document.getElementById('payment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    if (wantsOpenPayment && isClubMember && myPayment?.status === 'PENDING') {
+      const linkKey = `${session.id}:${location.search}`;
+      if (handledPaymentLinkRef.current !== linkKey) {
+        handledPaymentLinkRef.current = linkKey;
+        setPayOSPayment(myPayment);
+        window.history.replaceState({}, '', `${window.location.pathname}#payment`);
+      }
+    }
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [loading, session?.id, location.hash, location.search, isClubMember, myPayment?.id, myPayment?.status]);
+
   const fetchData = async (preserveSlotSelection = false) => {
     try {
       const sessionData = await sessionsAPI.getById(id);
@@ -552,30 +577,6 @@ export default function SessionDetail() {
       : timeSlots[0]
         ? `${timeSlots[0].startTime} – ${timeSlots[0].endTime}`
         : `${session.startTime} – ${session.endTime}`;
-  const myPayment = isClubMember ? payments.find(p => p.user?.id === user?.id) : null;
-
-  useEffect(() => {
-    if (loading || !session) return;
-    const params = new URLSearchParams(location.search);
-    const wantsOpenPayment = params.get('openPayment') === '1';
-    const wantsPaymentSection = location.hash === '#payment' || wantsOpenPayment;
-    if (!wantsPaymentSection) return;
-
-    const rafId = window.requestAnimationFrame(() => {
-      document.getElementById('payment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-
-    if (wantsOpenPayment && isClubMember && myPayment?.status === 'PENDING') {
-      const linkKey = `${session.id}:${location.search}`;
-      if (handledPaymentLinkRef.current !== linkKey) {
-        handledPaymentLinkRef.current = linkKey;
-        setPayOSPayment(myPayment);
-        window.history.replaceState({}, '', `${window.location.pathname}#payment`);
-      }
-    }
-
-    return () => window.cancelAnimationFrame(rafId);
-  }, [loading, session?.id, location.hash, location.search, isClubMember, myPayment?.id, myPayment?.status]);
 
   return (
     <div className="session-detail animate-fade-in">
