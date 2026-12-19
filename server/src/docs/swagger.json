@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "CSE HitDad - Football Club Management API",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "\nTài liệu RESTful API chính thức của hệ thống quản lý câu lạc bộ bóng đá **CSE HitDad**.\n\nTài liệu này bao gồm 2 API Collections trọng tâm:\n1. **User Collection**: Quản lý thành viên CLB, hồ sơ cá nhân, đổi mật khẩu, upload/xóa avatar, mã VietQR cá nhân và quy trình Ban Cán Sự duyệt đơn gia nhập CLB.\n2. **Payment Collection**: Quản lý thu chi tiền sân, đối soát thanh toán PayOS VietQR tự động theo thời gian thực và Webhook xử lý giao dịch.\n\nNgoài ra còn các collection: **System** (health check, alias webhook), **Auth** (đăng ký/đăng nhập/OTP/quên mật khẩu), **Session** (trận đấu & khung giờ), **Vote** (bình chọn), **Team** (chia đội), **Attendance** (điểm danh, khách mời, tính lại tiền sân), **Notification** (push notification cho Android APK & iOS PWA) và **Feedback** (góp ý).\n\n---\n### Hướng dẫn Xác thực (Authentication)\nĐa số các endpoint yêu cầu gửi JWT Access Token trong HTTP Request Header:\n```http\nAuthorization: Bearer <your_access_token>\n```\n- Quyền **GUEST** (Khách / tài khoản `PENDING` chờ duyệt): Chỉ được xem dữ liệu công khai (lịch đá, chi tiết trận đấu, danh sách thành viên ẩn thông tin liên hệ riêng tư); không được bình chọn, điểm danh hay xem thông tin thanh toán/thông báo.\n- Quyền **MEMBER**: Được truy cập các thông tin cá nhân, bình chọn tham gia trận đấu và thanh toán liên quan đến chính mình.\n- Quyền **ADMIN**: Ban Cán Sự có toàn quyền phê duyệt thành viên, cập nhật tier/thủ môn, xuất Excel và cấu hình PayOS.\n    ",
     "contact": {
       "name": "CSE HitDad Tech Team",
@@ -517,6 +517,297 @@
             "type": "string",
             "example": "9c5f87a32b6e7d91...",
             "description": "Chữ ký số HMAC-SHA256 để máy chủ kiểm tra tính toàn vẹn dữ liệu từ PayOS"
+          }
+        }
+      },
+      "PaymentSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "pendingCount": {
+            "type": "integer",
+            "example": 2,
+            "description": "Số trận thành viên hiện tại chưa thanh toán"
+          },
+          "pendingAmount": {
+            "type": "number",
+            "example": 120000,
+            "description": "Tổng số tiền thành viên hiện tại cần thanh toán (VND)"
+          },
+          "paidCount": {
+            "type": "integer",
+            "example": 1,
+            "description": "Số khoản thành viên đã báo chuyển, chờ xác nhận"
+          },
+          "canManage": {
+            "type": "boolean",
+            "example": true,
+            "description": "User có quyền xem tab quản lý thu tiền (Admin hoặc Payer)"
+          },
+          "roleScope": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "ADMIN",
+              "PAYER"
+            ],
+            "example": "ADMIN"
+          },
+          "managePendingCount": {
+            "type": "integer",
+            "example": 5,
+            "description": "Số khoản PENDING trong phạm vi quản lý"
+          },
+          "manageAwaitingConfirmCount": {
+            "type": "integer",
+            "example": 2,
+            "description": "Số khoản PAID chờ duyệt trong phạm vi quản lý"
+          },
+          "manageUnpaidGuestsCount": {
+            "type": "integer",
+            "example": 1,
+            "description": "Số khách mời chưa thu tiền trong phạm vi quản lý"
+          },
+          "nextPending": {
+            "$ref": "#/components/schemas/PaymentItem",
+            "nullable": true
+          }
+        }
+      },
+      "PaymentDashboardResponse": {
+        "type": "object",
+        "properties": {
+          "canManage": {
+            "type": "boolean",
+            "example": true
+          },
+          "roleScope": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "ADMIN",
+              "PAYER"
+            ],
+            "example": "ADMIN"
+          },
+          "my": {
+            "type": "object",
+            "properties": {
+              "summary": {
+                "type": "object",
+                "properties": {
+                  "totalCount": {
+                    "type": "integer",
+                    "example": 8
+                  },
+                  "pendingCount": {
+                    "type": "integer",
+                    "example": 2
+                  },
+                  "paidCount": {
+                    "type": "integer",
+                    "example": 1
+                  },
+                  "confirmedCount": {
+                    "type": "integer",
+                    "example": 5
+                  },
+                  "pendingAmount": {
+                    "type": "number",
+                    "example": 120000
+                  },
+                  "paidAmount": {
+                    "type": "number",
+                    "example": 60000
+                  },
+                  "confirmedAmount": {
+                    "type": "number",
+                    "example": 300000
+                  }
+                }
+              },
+              "payments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PaymentItem"
+                }
+              }
+            }
+          },
+          "manage": {
+            "type": "object",
+            "nullable": true,
+            "description": "Dữ liệu quản lý thu tiền (chỉ trả về cho Admin hoặc Payer)",
+            "properties": {
+              "roleScope": {
+                "type": "string",
+                "enum": [
+                  "ADMIN",
+                  "PAYER"
+                ],
+                "example": "ADMIN"
+              },
+              "summary": {
+                "type": "object",
+                "properties": {
+                  "totalSessions": {
+                    "type": "integer",
+                    "example": 6
+                  },
+                  "sessionsWithOutstanding": {
+                    "type": "integer",
+                    "example": 2
+                  },
+                  "totalExpectedAmount": {
+                    "type": "number",
+                    "example": 4200000
+                  },
+                  "totalCollectedAmount": {
+                    "type": "number",
+                    "example": 3600000
+                  },
+                  "totalOutstandingAmount": {
+                    "type": "number",
+                    "example": 600000
+                  },
+                  "totalPaymentsCount": {
+                    "type": "integer",
+                    "example": 68
+                  },
+                  "pendingPaymentsCount": {
+                    "type": "integer",
+                    "example": 6
+                  },
+                  "paidPaymentsCount": {
+                    "type": "integer",
+                    "example": 2
+                  },
+                  "confirmedPaymentsCount": {
+                    "type": "integer",
+                    "example": 60
+                  },
+                  "unpaidMembersCount": {
+                    "type": "integer",
+                    "example": 4
+                  },
+                  "awaitingConfirmMembersCount": {
+                    "type": "integer",
+                    "example": 2
+                  },
+                  "totalGuestsCount": {
+                    "type": "integer",
+                    "example": 3
+                  },
+                  "unpaidGuestsCount": {
+                    "type": "integer",
+                    "example": 1
+                  },
+                  "unpaidGuestsAmount": {
+                    "type": "number",
+                    "example": 60000
+                  }
+                }
+              },
+              "members": {
+                "type": "array",
+                "description": "Danh sách công nợ gom theo từng thành viên",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "sessions": {
+                "type": "array",
+                "description": "Danh sách thu chi gom theo từng trận đấu (kèm khách mời)",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RemindPaymentsBody": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Nhắc riêng 1 thành viên cụ thể (tùy chọn)"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Nhắc toàn bộ người chưa đóng của 1 trận (tùy chọn)"
+          },
+          "paymentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Danh sách paymentId cụ thể cần nhắc (tùy chọn)"
+          }
+        }
+      },
+      "RemindPaymentsResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Đã gửi nhắc thanh toán cho 3 thành viên!"
+          },
+          "remindedCount": {
+            "type": "integer",
+            "example": 3
+          },
+          "skippedCooldownCount": {
+            "type": "integer",
+            "example": 1
+          },
+          "targetUsersCount": {
+            "type": "integer",
+            "example": 4
+          },
+          "totalPaymentsCount": {
+            "type": "integer",
+            "example": 5
+          }
+        }
+      },
+      "SyncPayOSBody": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "my",
+              "manage"
+            ],
+            "default": "my",
+            "description": "Phạm vi đồng bộ PayOS: \"my\" (cá nhân) hoặc \"manage\" (Admin/Payer)"
+          }
+        }
+      },
+      "SyncPayOSResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Đã đồng bộ PayOS: xác nhận thành công 2/3 giao dịch!"
+          },
+          "checkedCount": {
+            "type": "integer",
+            "example": 3
+          },
+          "confirmedCount": {
+            "type": "integer",
+            "example": 2
+          },
+          "completedSessionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -2846,6 +3137,170 @@
           },
           "404": {
             "description": "Không tìm thấy người dùng"
+          }
+        }
+      }
+    },
+    "/api/payments/my-summary": {
+      "get": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Lấy tóm tắt nhanh số khoản chưa thanh toán của user và phạm vi quản lý",
+        "description": "Trả về số trận đang `PENDING`, tổng tiền cần đóng của thành viên hiện tại, trận nợ gần nhất và số khoản cần xử lý/chờ duyệt nếu là Admin hoặc Payer. Dùng cho badge điều hướng và banner nhắc nợ trang chủ.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tóm tắt thanh toán cá nhân và quản lý",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực"
+          },
+          "403": {
+            "description": "Tài khoản Khách / chưa được duyệt thành viên CLB"
+          }
+        }
+      }
+    },
+    "/api/payments/dashboard": {
+      "get": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Lấy dữ liệu tổng hợp cho trang Payment Dashboard",
+        "description": "Trả về danh sách và thống kê thanh toán cá nhân (`my`) cho thành viên; kèm bảng công nợ gom theo thành viên & theo trận đấu (`manage`, bao gồm cả khách mời) nếu người dùng là Admin hoặc từng ứng tiền (Payer).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Phạm vi tải dữ liệu: `all` (mặc định) hoặc `my` (chỉ lấy phần cá nhân)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "my"
+              ],
+              "default": "all"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dữ liệu bảng điều khiển thanh toán",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDashboardResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực"
+          },
+          "403": {
+            "description": "Tài khoản Khách / chưa được duyệt thành viên CLB"
+          }
+        }
+      }
+    },
+    "/api/payments/remind": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Gửi thông báo nhắc đóng tiền cho các thành viên chưa thanh toán",
+        "description": "Admin (toàn CLB) hoặc Payer (các trận mình ứng tiền) gửi Push + In-app notification nhắc thanh toán theo `userId`, `sessionId`, `paymentIds` hoặc toàn bộ người đang `PENDING`. Tự động chống spam với thời gian chờ 60 phút mỗi thành viên.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemindPaymentsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kết quả gửi nhắc thanh toán",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemindPaymentsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực"
+          },
+          "403": {
+            "description": "Không phải Admin hoặc người ứng tiền của trận"
+          }
+        }
+      }
+    },
+    "/api/payments/sync-payos": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Đồng bộ thủ công trạng thái giao dịch PayOS đang chờ",
+        "description": "Đối soát tối đa 20 giao dịch `PENDING` đã có `orderCode` với PayOS API trong phạm vi cá nhân (`my`) hoặc quản lý (`manage`), tự động gạch nợ (`CONFIRMED`) và hoàn tất trận nếu đã thu đủ.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncPayOSBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kết quả đối soát PayOS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPayOSResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa xác thực"
+          },
+          "403": {
+            "description": "Không có quyền đồng bộ phạm vi manage"
           }
         }
       }

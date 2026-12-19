@@ -2,11 +2,11 @@
 
 # CSE HitDad · Sports Club Management Platform
 
-![Version](https://img.shields.io/badge/version-v1.3.0-blue.svg?style=flat-square)
+![Version](https://img.shields.io/badge/version-v1.4.0-blue.svg?style=flat-square)
 
-**Phiên bản hiện tại: `v1.3.0` — 06/12/2026.** Ứng dụng quản lý câu lạc bộ thể thao: lên lịch, bình chọn khung giờ, điểm danh, chia đội, chia tiền sân, thông báo đẩy và quản lý thành viên.
+**Phiên bản hiện tại: `v1.4.0` — 19/12/2026.** Ứng dụng quản lý câu lạc bộ thể thao: lên lịch, bình chọn khung giờ, điểm danh, chia đội, chia tiền sân, bảng điều khiển thanh toán, thông báo đẩy và quản lý thành viên.
 
-Bản 1.3.0 đồng bộ giao diện Web theo hệ thống thiết kế HitDad Figma/Mobile, bổ sung chế độ **Khách (chỉ xem)** cho người dùng chưa đăng nhập hoặc đang chờ duyệt, tích hợp **iOS PWA Web Push & hộp thư thông báo**, và tăng cường kiểm tra an toàn mã VietQR PayOS. Xem [hướng dẫn phát hành và nâng cấp 1.3.0](docs/releases/v1.3.0.md).
+Bản 1.4.0 bổ sung **Payment Dashboard (`/payments`)** giúp thành viên nắm rõ các trận mình cần thanh toán (kèm quét mã VietQR PayOS ngay trên trang) và giúp Admin / người ứng tiền theo dõi công nợ theo thành viên, theo trận đấu (gồm cả khách mời), xác nhận chuyển khoản và gửi thông báo nhắc đóng tiền chống spam. Xem [hướng dẫn phát hành 1.4.0](docs/releases/v1.4.0.md).
 
 ## Tính năng hiện tại
 
@@ -18,7 +18,7 @@ Bản 1.3.0 đồng bộ giao diện Web theo hệ thống thiết kế HitDad F
 | Thành viên | Tài khoản mới chờ admin duyệt trước khi truy cập CLB. Admin xem email và xử lý yêu cầu; thành viên thường không thấy email đăng ký của người khác. Hồ sơ hỗ trợ avatar, điện thoại, ngân hàng và QR. Số trận chỉ tính lượt đã điểm danh trong trận hoàn tất. |
 | Điểm danh | Khóa bình chọn, điểm danh riêng lẻ/hàng loạt, quản lý khách mời, trạng thái thi đấu và thanh toán của khách. |
 | Đội hình | Chia đội theo tier, ưu tiên lượt vote sớm, thủ môn và dự bị; xáo trộn và chỉnh phương án trước khi lưu. |
-| Thanh toán | Chia chi phí, đánh dấu đã chuyển tiền, người trả sân/admin xác nhận; tạo link VietQR PayOS và nhận webhook có kiểm tra chữ ký. |
+| Thanh toán | Bảng điều khiển thanh toán (`/payments`) cho thành viên & Admin/Payer; xem công nợ theo người/theo trận (kèm khách mời), đánh dấu đã chuyển, xác nhận thu tiền, gửi nhắc đóng tiền (Push/In-app chống spam), đồng bộ & quét VietQR PayOS tự động. |
 | Phản hồi | Thành viên gửi lỗi/đề xuất/đánh giá; admin lọc phản hồi, cập nhật trạng thái và ghi chú xử lý. |
 
 Trạng thái trận: `VOTING` → `CONFIRMED` → `BOOKED` → `COMPLETED`, hoặc `CANCELLED`. Khi đặt sân, admin chốt một khung giờ; danh sách khung giờ không được thay đổi sau khi trận đã `BOOKED` hoặc `COMPLETED`.
@@ -264,6 +264,10 @@ Ví dụ tham gia: `{ "sessionId": "<id>", "status": "JOIN", "timeSlotIds": ["<s
 
 | Phương thức | Endpoint | Quyền | Chức năng |
 | --- | --- | --- | --- |
+| GET | `/api/payments/my-summary` | Thành viên CLB | Tóm tắt số khoản chưa trả của cá nhân & số khoản cần duyệt (Admin/Payer) |
+| GET | `/api/payments/dashboard` | Thành viên CLB | Dữ liệu Payment Dashboard (`my` + `manage` gom theo thành viên & theo trận) |
+| POST | `/api/payments/remind` | Payer hoặc Admin | Gửi Push/In-app nhắc đóng tiền cho thành viên `PENDING` (chống spam 60 phút) |
+| POST | `/api/payments/sync-payos` | Thành viên CLB / Admin | Đồng bộ thủ công trạng thái PayOS cho các giao dịch `PENDING` có `orderCode` |
 | GET | `/api/payments/session/:sessionId` | Đăng nhập | Khoản phải nộp và tổng hợp của trận |
 | PUT | `/api/payments/:id/mark-paid` | Chủ khoản thanh toán | Đánh dấu đã chuyển tiền (`PAID`) |
 | PUT | `/api/payments/:id/confirm` | Payer hoặc Admin | Xác nhận đã nhận tiền (`CONFIRMED`) |
@@ -313,7 +317,20 @@ Enum `MAYBE` vẫn tồn tại để tương thích dữ liệu cũ; giao diện
 
 ## Lịch sử phiên bản
 
-### `v1.3.0` — 06/12/2026 (phiên bản hiện tại)
+### `v1.4.0` — 19/12/2026 (phiên bản hiện tại)
+
+- **Trang Payment Dashboard (`/payments`) theo HitDad Design System**:
+  - **Góc nhìn Thành viên (`Của tôi`)**: Thống kê tổng tiền cần thanh toán, số khoản chờ xác nhận và đã hoàn tất; bộ lọc trạng thái; danh sách trận cần đóng tiền với thao tác trực tiếp **⚡ Thanh toán VietQR** (tái sử dụng `PayOSModal`) và **Báo đã chuyển**.
+  - **Góc nhìn Quản lý thu tiền (`Admin` & `Payer`)**: Thống kê tổng chưa thu / số người đang nợ / chờ duyệt xác nhận / tổng đã thu (bấm trực tiếp để lọc); hỗ trợ 2 chế độ gom **Theo thành viên** và **Theo trận đấu** (có thanh tiến độ `HitDadMeter` và theo dõi thanh toán **Khách mời**); tìm kiếm theo tên, `@username`, SĐT, tên trận và xác nhận đã nhận ngay trên trang.
+  - **Nhắc đóng tiền thông minh & Đồng bộ PayOS**: Thêm nút gửi thông báo nhắc đóng tiền (Push + In-app, chống spam cooldown 60 phút mỗi thành viên) và nút **Đồng bộ PayOS** chủ động.
+- **Điều hướng & Điểm nhắc nhanh**:
+  - Thêm mục **Thanh toán** kèm badge đếm trực tiếp lên thanh điều hướng Desktop, menu tài khoản và `mobile-bottom-nav`.
+  - Thêm banner nhắc nợ (cho thành viên đang có trận `PENDING`) và banner nhắc duyệt chuyển khoản (cho Admin/Payer) ngay đầu trang Lịch đá (`Dashboard`).
+- **Backend API & Đồng bộ tài liệu**:
+  - Bổ sung 4 endpoint mới: `GET /api/payments/my-summary`, `GET /api/payments/dashboard`, `POST /api/payments/remind`, `POST /api/payments/sync-payos`.
+  - Cập nhật đồng bộ `v1.4.0` tại root, `client`, `server`, lockfile, Footer giao diện, `APP_VERSION`, OpenAPI/Swagger và [release notes 1.4.0](docs/releases/v1.4.0.md).
+
+### `v1.3.0` — 06/12/2026
 
 - **Đồng bộ giao diện Web với Mobile & HitDad Figma Design System**:
   - Áp dụng bảng màu Royal Cobalt (`#1546C8`) · Navy (`#0A2A6B`) · Sky (`#E9F0FF`) · Crisp Line (`#D3DDF2`) cùng bộ font `Barlow Condensed` (hiển thị) + `Be Vietnam Pro` (UI) qua `hitdad.css`, `HitDadIcons.jsx` và bộ icon SVG Figma.

@@ -1,5 +1,9 @@
 const router = require('express').Router();
 const {
+  getMyPaymentSummary,
+  getPaymentDashboard,
+  remindUnpaidPayments,
+  syncPayOSPayments,
   getSessionPayments,
   markAsPaid,
   confirmPayment,
@@ -20,6 +24,12 @@ router.post('/payos-webhook', handlePayOSWebhook);
 // Authenticated Payment Routes
 // ==========================================
 router.use(authenticate);
+
+// Payment Dashboard & Overview Endpoints
+router.get('/my-summary', getMyPaymentSummary);
+router.get('/dashboard', getPaymentDashboard);
+router.post('/remind', remindUnpaidPayments);
+router.post('/sync-payos', syncPayOSPayments);
 
 router.get('/session/:sessionId', getSessionPayments);
 router.put('/:id/mark-paid', markAsPaid);

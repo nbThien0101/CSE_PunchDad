@@ -326,6 +326,7 @@ export default function SessionDetail() {
     try {
       await paymentsAPI.markAsPaid(paymentId);
       setSuccess('Đã đánh dấu chuyển tiền');
+      window.dispatchEvent(new Event('payments-changed'));
       await fetchData();
     } catch {
       setError('Thao tác thất bại');
@@ -339,6 +340,7 @@ export default function SessionDetail() {
     try {
       const result = await paymentsAPI.confirm(paymentId);
       setSuccess(result.message);
+      window.dispatchEvent(new Event('payments-changed'));
       await fetchData();
     } catch {
       setError('Xác nhận thất bại');
@@ -352,6 +354,7 @@ export default function SessionDetail() {
     try {
       await attendanceAPI.updateGuest(id, guestId, { isPaid });
       setSuccess(isPaid ? 'Đã đánh dấu khách mời đã thanh toán' : 'Đã bỏ đánh dấu thanh toán khách mời');
+      window.dispatchEvent(new Event('payments-changed'));
       await fetchData();
     } catch {
       setError('Cập nhật trạng thái thanh toán khách mời thất bại');
@@ -2035,6 +2038,7 @@ export default function SessionDetail() {
           onClose={() => setPayOSPayment(null)}
           onSuccess={() => {
             setPayOSPayment(null);
+            window.dispatchEvent(new Event('payments-changed'));
             fetchData();
           }}
         />

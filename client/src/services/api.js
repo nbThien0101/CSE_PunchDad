@@ -300,6 +300,33 @@ export const votesAPI = {
 // Payments API
 // ==========================================
 export const paymentsAPI = {
+  getMySummary: async () => {
+    const res = await fetchWithAuth('/payments/my-summary');
+    return parseJsonResponse(res);
+  },
+
+  getDashboard: async (scope = 'all') => {
+    const query = scope ? `?scope=${encodeURIComponent(scope)}` : '';
+    const res = await fetchWithAuth(`/payments/dashboard${query}`);
+    return parseJsonResponse(res);
+  },
+
+  remind: async (payload = {}) => {
+    const res = await fetchWithAuth('/payments/remind', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return parseJsonResponse(res);
+  },
+
+  syncPayOS: async (scope = 'my') => {
+    const res = await fetchWithAuth('/payments/sync-payos', {
+      method: 'POST',
+      body: JSON.stringify({ scope }),
+    });
+    return parseJsonResponse(res);
+  },
+
   getBySession: async (sessionId) => {
     const res = await fetchWithAuth(`/payments/session/${sessionId}`);
     return res.json();

@@ -12,6 +12,7 @@ const CreateSession = lazy(() => import('./pages/CreateSession'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Members = lazy(() => import('./pages/Members'));
 const FeedbackAdmin = lazy(() => import('./pages/FeedbackAdmin'));
+const PaymentDashboard = lazy(() => import('./pages/PaymentDashboard'));
 
 function AppShellRoute({ children }) {
   const { loading } = useAuth();
@@ -72,6 +73,7 @@ function App() {
               />
               <Route path="/profile" element={<Profile />} />
               <Route path="/members" element={<Members />} />
+              <Route path="/payments" element={<PaymentDashboard />} />
               <Route path="/feedback" element={<AdminRoute><FeedbackAdmin /></AdminRoute>} />
             </Route>
 

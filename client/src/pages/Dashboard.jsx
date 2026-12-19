@@ -2,13 +2,15 @@ import { Alert, Button, HitDadGuestBanner, HitDadHero, HitDadStatCard } from '..
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { sessionsAPI, votesAPI } from '../services/api';
+import { sessionsAPI, votesAPI, paymentsAPI } from '../services/api';
+import { formatCurrencyVnd } from '../utils/paymentDashboard';
 import SessionCard from '../components/SessionCard/SessionCard';
 import './Dashboard.css';
 
 export default function Dashboard() {
   const { user, isAdmin, isClubMember, isGuest, isPendingApproval } = useAuth();
   const [sessions, setSessions] = useState([]);
+  const [paymentSummary, setPaymentSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [error, setError] = useState('');
@@ -16,6 +18,28 @@ export default function Dashboard() {
   useEffect(() => {
     fetchSessions();
   }, []);
+
+  useEffect(() => {
+    if (!isClubMember) {
+      setPaymentSummary(null);
+      return;
+    }
+    let active = true;
+    const loadPaymentSummary = async () => {
+      try {
+        const data = await paymentsAPI.getMySummary();
+        if (active && !data?.error) {
+          setPaymentSummary(data);
+        }
+      } catch { /* Non-blocking banner */ }
+    };
+    loadPaymentSummary();
+    window.addEventListener('payments-changed', loadPaymentSummary);
+    return () => {
+      active = false;
+      window.removeEventListener('payments-changed', loadPaymentSummary);
+    };
+  }, [isClubMember]);
 
   const fetchSessions = async () => {
     try {
@@ -89,6 +113,46 @@ export default function Dashboard() {
       />
 
       {isGuest && <HitDadGuestBanner isPendingApproval={isPendingApproval} />}
+
+      {isClubMember && paymentSummary?.pendingCount > 0 && (
+        <div className="dashboard-payment-banner is-unpaid" role="status">
+          <div className="dashboard-payment-banner-copy">
+            <span className="dashboard-payment-banner-icon" aria-hidden="true">💳</span>
+            <div>
+              <strong>
+                Bạn còn {paymentSummary.pendingCount} trận chưa thanh toán ({formatCurrencyVnd(paymentSummary.pendingAmount)})
+              </strong>
+              {paymentSummary.nextPending?.session?.title && (
+                <span>
+                  Gần nhất: {paymentSummary.nextPending.session.title}
+                </span>
+              )}
+            </div>
+          </div>
+          <Link to="/payments" className="btn btn-primary btn-sm" id="btn-banner-pay-now">
+            Thanh toán ngay →
+          </Link>
+        </div>
+      )}
+
+      {isClubMember && (!paymentSummary?.pendingCount) && paymentSummary?.canManage && paymentSummary?.manageAwaitingConfirmCount > 0 && (
+        <div className="dashboard-payment-banner is-confirm" role="status">
+          <div className="dashboard-payment-banner-copy">
+            <span className="dashboard-payment-banner-icon" aria-hidden="true">✅</span>
+            <div>
+              <strong>
+                Có {paymentSummary.manageAwaitingConfirmCount} khoản chuyển khoản đang chờ xác nhận
+              </strong>
+              <span>
+                Kiểm tra và duyệt nhanh trong bảng Quản lý thu tiền
+              </span>
+            </div>
+          </div>
+          <Link to="/payments?tab=manage" className="btn btn-secondary btn-sm">
+            Mở quản lý →
+          </Link>
+        </div>
+      )}
 
       {/* Stats Cards */}
       <div className="stats-grid">
