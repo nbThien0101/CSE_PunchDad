@@ -1,12 +1,12 @@
 // Development-only preview of real screens. No requests reach the real backend.
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { AuthProvider } from '../src/context/AuthContext';
-import HitDadUIProvider from '../src/components/ui/Provider';
-import App from '../src/App';
-import '../src/index.css';
-import '../src/components/ui/theme.css';
-import '../src/components/ui/hitdad.css';
+import { AuthProvider } from '../../src/context/AuthContext';
+import HitDadUIProvider from '../../src/components/ui/Provider';
+import App from '../../src/App';
+import '../../src/index.css';
+import '../../src/components/ui/theme.css';
+import '../../src/components/ui/hitdad.css';
 
 const user = { id: 'preview-admin', role: 'ADMIN', username: 'admin.demo', displayName: 'Nguyễn Minh Anh', membershipStatus: 'APPROVED' };
 const member = { id: 'preview-member', displayName: 'Trần Quốc Huy', username: 'quochuy', role: 'MEMBER', tier: 'B', createdAt: '2026-09-01', _count: { votes: 12 } };

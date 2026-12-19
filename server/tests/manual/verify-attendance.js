@@ -57,8 +57,8 @@ async function runTests() {
     console.log(`✅ [1/7] Tạo trận đấu mẫu thành công (ID: ${session.id})`);
 
     // 3. Member vote JOIN
-    const voteController = require('../src/controllers/vote.controller');
-    const attendanceController = require('../src/controllers/attendance.controller');
+    const voteController = require('../../src/controllers/vote.controller');
+    const attendanceController = require('../../src/controllers/attendance.controller');
 
     // Simulate member voting JOIN
     let reqVote = {

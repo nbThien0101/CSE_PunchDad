@@ -1,7 +1,7 @@
 require('dotenv').config();
 const { PrismaClient } = require('@prisma/client');
-const { getPayOS, generateOrderCode, createPaymentLink } = require('../src/services/payos.service');
-const { handlePayOSWebhook } = require('../src/controllers/payment.controller');
+const { getPayOS, generateOrderCode, createPaymentLink } = require('../../src/services/payos.service');
+const { handlePayOSWebhook } = require('../../src/controllers/payment.controller');
 
 const prisma = new PrismaClient();
 

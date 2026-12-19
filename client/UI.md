@@ -38,10 +38,11 @@ Pages are loaded on demand to reduce initial downloading.
 
 Run `npm run dev` in `client`, then open:
 
-- `/tests/ui-responsive-preview.html`: real dashboard screens inside 390px and
+- `/tests/previews/ui-responsive-preview.html`: real dashboard screens inside 390px and
   1280px frames using mock API data.
-- `/tests/ui-preview.html?screen=login`: real login screen with a mock login API.
-- `/tests/ui-controls.html`: forms and dialog interaction checks.
+- `/tests/previews/ui-preview.html?screen=login`: real login screen with a mock login API.
+- `/tests/previews/ui-controls.html`: forms and dialog interaction checks.
+- `/tests/previews/attendance-preview.html`: isolated attendance dashboard fixture.
 
 Fixtures intercept requests locally and must be opened on a separate development
 port from any real login session; the application preview uses a demo localStorage
@@ -52,9 +53,8 @@ Check label-based typing, date selection, form submission, disabled buttons, ref
 modal focus containment/restoration, Escape, vote and admin approval. Review long
 Vietnamese content at small widths and ensure no horizontal page overflow.
 
-`npm run build` produces the production web client. `npm audit` checks dependency
-advisories. The one-time JSX migration script is idempotent; it preserves handlers
-and formatting and is not needed when running the app.
+`npm run build` produces the production web client. `npm test` runs the frontend
+unit test suite (`tests/*.test.js`). `npm audit` checks dependency advisories.
 
 ## Branding and infrastructure
 
