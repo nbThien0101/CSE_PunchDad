@@ -7,7 +7,7 @@
 
 export const PUSH_OPT_OUT_STORAGE_KEY = 'hitdad_push_opted_out';
 export const IOS_BANNER_DISMISSED_KEY = 'hitdad_ios_pwa_banner_dismissed_v1';
-export const APP_VERSION = '1.3.0-pwa';
+export const APP_VERSION = '1.4.0-pwa';
 
 export function isIOSDevice(nav = typeof navigator !== 'undefined' ? navigator : null) {
   if (!nav) return false;

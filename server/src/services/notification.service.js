@@ -722,6 +722,53 @@ const notifyAdminsNewMembershipRequest = async (applicant, dbClient = prisma) =>
   }, dbClient);
 };
 
+const notifyPaymentReminder = async (
+  {
+    userId,
+    payments = [],
+    senderName = null,
+  },
+  dbClient = prisma,
+  pushTransport = pushService
+) => {
+  if (!hasPushTables(dbClient) || !userId || !Array.isArray(payments) || payments.length === 0) {
+    return null;
+  }
+
+  const totalAmount = payments.reduce((sum, item) => sum + Math.round(Number(item.amount || 0)), 0);
+  const senderPrefix = senderName ? `${senderName} nhắc bạn: ` : '';
+
+  let title = '💳 Nhắc thanh toán tiền sân';
+  let body;
+  let url = '/payments';
+
+  if (payments.length === 1) {
+    const first = payments[0];
+    const sessionTitle = first.session?.title || 'trận đá bóng';
+    const dateLabel = formatDateShort(first.session?.playDate);
+    body = `${senderPrefix}Bạn còn khoản tiền sân ${formatCurrencyVnd(first.amount)} cho trận "${sessionTitle}"${dateLabel ? ` (${dateLabel})` : ''}. Vào mục Thanh toán để quét VietQR ngay nhé!`;
+    if (first.sessionId) {
+      url = `/sessions/${first.sessionId}?openPayment=1#payment`;
+    }
+  } else {
+    body = `${senderPrefix}Bạn đang có ${payments.length} trận chưa thanh toán (tổng ${formatCurrencyVnd(totalAmount)}). Vào mục Thanh toán để xem chi tiết và quét VietQR nhé!`;
+  }
+
+  return dispatchNotificationToUsers({
+    userIds: [userId],
+    type: 'PAYMENT_REMINDER',
+    title,
+    body,
+    url,
+    data: {
+      paymentIds: payments.map((p) => p.id),
+      sessionIds: [...new Set(payments.map((p) => p.sessionId).filter(Boolean))],
+      totalAmount,
+      count: payments.length,
+    },
+  }, dbClient, pushTransport);
+};
+
 module.exports = {
   computeSubscriptionKey,
   normalizeSubscriptionInput,
@@ -739,4 +786,5 @@ module.exports = {
   notifyPaymentConfirmed,
   notifyPaymentsRecalculated,
   notifyAdminsNewMembershipRequest,
+  notifyPaymentReminder,
 };

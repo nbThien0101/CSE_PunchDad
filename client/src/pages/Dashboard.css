@@ -23,6 +23,64 @@
   color: var(--hd-navy);
 }
 
+/* Unpaid / Awaiting Confirmation Banner */
+.dashboard-payment-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 16px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  border: 1.5px solid var(--hd-line);
+  background: var(--hd-white);
+}
+
+.dashboard-payment-banner.is-unpaid {
+  background: #fff7ed;
+  border-color: #fed7aa;
+}
+
+.dashboard-payment-banner.is-confirm {
+  background: var(--hd-sky);
+  border-color: var(--hd-line);
+}
+
+.dashboard-payment-banner-copy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dashboard-payment-banner-icon {
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.dashboard-payment-banner-copy > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dashboard-payment-banner-copy strong {
+  font-size: 0.875rem;
+  color: var(--hd-navy);
+  line-height: 1.35;
+}
+
+.dashboard-payment-banner.is-unpaid .dashboard-payment-banner-copy strong {
+  color: #9a3412;
+}
+
+.dashboard-payment-banner-copy span {
+  font-size: 0.78rem;
+  color: var(--hd-ink-2);
+}
+
 /* Stats Grid */
 .stats-grid {
   display: grid;
@@ -64,6 +122,16 @@
 
   .dashboard-header .hd-hero-actions,
   .dashboard-header #btn-new-session {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dashboard-payment-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboard-payment-banner .btn {
     width: 100%;
     justify-content: center;
   }

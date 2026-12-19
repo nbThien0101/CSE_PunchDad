@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import FeedbackModal from '../Feedback/FeedbackModal';
 import NotificationBell from '../Notifications/NotificationBell';
 import IosInstallBanner from '../Notifications/IosInstallBanner';
-import { usersAPI } from '../../services/api';
+import { paymentsAPI, usersAPI } from '../../services/api';
 import './Layout.css';
 
 export default function Layout() {
@@ -15,6 +15,7 @@ export default function Layout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [pendingMembers, setPendingMembers] = useState(0);
+  const [paymentBadgeCount, setPaymentBadgeCount] = useState(0);
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
 
@@ -38,6 +39,33 @@ export default function Layout() {
       window.removeEventListener('focus', refresh);
     };
   }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isClubMember) {
+      setPaymentBadgeCount(0);
+      return;
+    }
+    let active = true;
+    const refreshPayments = async () => {
+      try {
+        const data = await paymentsAPI.getMySummary();
+        if (!active || data?.error) return;
+        const ownPending = data.pendingCount || 0;
+        const manageAttention = data.canManage ? (data.manageAwaitingConfirmCount || 0) : 0;
+        setPaymentBadgeCount(ownPending > 0 ? ownPending : manageAttention);
+      } catch { /* Keep previous count if offline */ }
+    };
+    refreshPayments();
+    const timer = setInterval(refreshPayments, 60000);
+    window.addEventListener('payments-changed', refreshPayments);
+    window.addEventListener('focus', refreshPayments);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('payments-changed', refreshPayments);
+      window.removeEventListener('focus', refreshPayments);
+    };
+  }, [isClubMember]);
   
   // Close menu on route change
   useEffect(() => {
@@ -126,6 +154,20 @@ export default function Layout() {
               </svg>
               <span>Thành viên</span>
             </NavLink>
+            {isClubMember && (
+              <NavLink to="/payments" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} id="nav-link-payments">
+                <svg className="nav-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                  <line x1="2" y1="10" x2="22" y2="10"></line>
+                </svg>
+                <span>Thanh toán</span>
+                {paymentBadgeCount > 0 && (
+                  <span className="nav-badge-pill" aria-label={`${paymentBadgeCount} khoản cần chú ý`}>
+                    {paymentBadgeCount > 99 ? '99+' : paymentBadgeCount}
+                  </span>
+                )}
+              </NavLink>
+            )}
             {isAdmin && (
               <NavLink to="/feedback" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
                 <svg className="nav-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -269,6 +311,29 @@ export default function Layout() {
                         </svg>
                       </NavLink>
 
+                      {isClubMember && (
+                        <NavLink
+                          to="/payments"
+                          className={({ isActive }) => `menu-item ${isActive ? 'active' : ''}`}
+                          onClick={() => setIsMenuOpen(false)}
+                          id="menu-link-payments"
+                        >
+                          <div className="menu-item-icon-box">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                              <line x1="2" y1="10" x2="22" y2="10"></line>
+                            </svg>
+                          </div>
+                          <span className="menu-item-text">Thanh toán tiền sân</span>
+                          {paymentBadgeCount > 0 && (
+                            <span className="menu-badge-pill">{paymentBadgeCount > 99 ? '99+' : paymentBadgeCount}</span>
+                          )}
+                          <svg className="menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                          </svg>
+                        </NavLink>
+                      )}
+
                       {isAdmin && (
                         <NavLink
                           to="/feedback"
@@ -328,7 +393,7 @@ export default function Layout() {
 
       <footer className="footer">
         <div className="container">
-          <p>v1.3.0 · CSE HitDad © 2026 · Built with ❤️ for the club</p>
+          <p>v1.4.0 · CSE HitDad © 2026 · Built with ❤️ for the club</p>
         </div>
       </footer>
 
@@ -337,6 +402,17 @@ export default function Layout() {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>
           <span>Lịch đá</span>
         </NavLink>
+        {isClubMember && (
+          <NavLink to="/payments" className="mobile-nav-badge-host">
+            <span className="mobile-nav-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>
+              {paymentBadgeCount > 0 && (
+                <span className="mobile-nav-badge">{paymentBadgeCount > 9 ? '9+' : paymentBadgeCount}</span>
+              )}
+            </span>
+            <span>Thanh toán</span>
+          </NavLink>
+        )}
         <NavLink to="/members">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v2"/></svg>
           <span>Thành viên</span>

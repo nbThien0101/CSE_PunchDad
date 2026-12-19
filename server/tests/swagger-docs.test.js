@@ -47,6 +47,10 @@ test('Swagger Collection: User endpoints are completely documented', () => {
 
 test('Swagger Collection: Payment endpoints are completely documented', () => {
   const paymentEndpoints = [
+    { path: '/api/payments/my-summary', method: 'get' },
+    { path: '/api/payments/dashboard', method: 'get' },
+    { path: '/api/payments/remind', method: 'post' },
+    { path: '/api/payments/sync-payos', method: 'post' },
     { path: '/api/payments/session/{sessionId}', method: 'get' },
     { path: '/api/payments/{id}/mark-paid', method: 'put' },
     { path: '/api/payments/{id}/confirm', method: 'put' },
@@ -84,6 +88,12 @@ test('Swagger Components: Schemas and SecuritySchemes are valid', () => {
     'UploadAvatarBody',
     'UploadQRCodeBody',
     'PaymentItem',
+    'PaymentSummaryResponse',
+    'PaymentDashboardResponse',
+    'RemindPaymentsBody',
+    'RemindPaymentsResponse',
+    'SyncPayOSBody',
+    'SyncPayOSResponse',
     'PayOSLinkResponse',
     'PayOSWebhookBody',
   ];
