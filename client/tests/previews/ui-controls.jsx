@@ -1,11 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Button, Input, Textarea, Select, Card, Alert } from '../src/components/ui';
-import HitDadUIProvider from '../src/components/ui/Provider';
-import Modal from '../src/components/Modal/Modal';
-import '../src/index.css';
-import '../src/components/ui/theme.css';
-import '../src/components/ui/hitdad.css';
+import { Button, Input, Textarea, Select, Card, Alert } from '../../src/components/ui';
+import HitDadUIProvider from '../../src/components/ui/Provider';
+import Modal from '../../src/components/Modal/Modal';
+import '../../src/index.css';
+import '../../src/components/ui/theme.css';
+import '../../src/components/ui/hitdad.css';
 
 function Controls() {
   const [result, setResult] = useState('Chưa gửi form');

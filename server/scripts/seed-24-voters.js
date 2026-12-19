@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
 
-const SESSION_ID = 'f44e54b5-5786-4bae-90de-cdd96ae0e5fa';
+const SESSION_ID = process.argv[2] || process.env.SEED_SESSION_ID;
 
 const MOCK_PLAYERS = [
   { username: 'quanghai', displayName: 'Nguyễn Quang Hải', tier: 'S', isGoalkeeper: false },
@@ -35,6 +35,9 @@ const MOCK_PLAYERS = [
 async function seed() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Demo accounts must not be seeded in production.');
+  }
+  if (!SESSION_ID) {
+    throw new Error('Missing session ID. Usage: node scripts/seed-24-voters.js <sessionId>');
   }
   const passwordHash = await bcrypt.hash('123456', 10);
 

@@ -1,9 +1,9 @@
 // Local, isolated visual QA: APIs only modify this in-memory fixture.
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import AttendanceDashboardModal from '../src/components/Attendance/AttendanceDashboardModal';
-import { attendanceAPI, usersAPI } from '../src/services/api';
-import '../src/index.css';
+import AttendanceDashboardModal from '../../src/components/Attendance/AttendanceDashboardModal';
+import { attendanceAPI, usersAPI } from '../../src/services/api';
+import '../../src/index.css';
 
 const session = { id: 'fixture', startTime: '18:00', endTime: '20:00',
   location: 'Sân CSE — Điểm danh mẫu', totalCost: 600000, isVoteLocked: false };
