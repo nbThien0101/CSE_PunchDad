@@ -1,9 +1,7 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../lib/prisma');
 const { sendOTPEmail } = require('../services/email.service');
-
-const prisma = new PrismaClient();
 
 const validEmail = (value) => typeof value === 'string' &&
   value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());

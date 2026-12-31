@@ -1,8 +1,6 @@
 const crypto = require('node:crypto');
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../lib/prisma');
 const pushService = require('./push.service');
-
-const prisma = new PrismaClient();
 
 const VALID_CHANNELS = new Set(['WEB_PUSH', 'FCM', 'EXPO']);
 const VALID_PLATFORMS = new Set(['IOS_PWA', 'ANDROID_APK', 'WEB', 'OTHER']);

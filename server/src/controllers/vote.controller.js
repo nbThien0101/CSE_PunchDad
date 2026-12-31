@@ -1,7 +1,5 @@
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../lib/prisma');
 const { calculateMinutesBeforeMatch, checkIsLateDecline } = require('./attendance.controller');
-
-const prisma = new PrismaClient();
 
 const safeNotify = (callback) => {
   try {

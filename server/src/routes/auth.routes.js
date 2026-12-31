@@ -9,11 +9,11 @@ const {
 } = require('../controllers/otp.controller');
 const { authenticateAccount } = require('../middleware/auth.middleware');
 const { registerValidation, loginValidation } = require('../middleware/validation.middleware');
-const { authLimiter, otpLimiter } = require('../middleware/security.middleware');
+const { authLimiter, refreshLimiter, otpLimiter } = require('../middleware/security.middleware');
 
 router.post('/register', authLimiter, registerValidation, register);
 router.post('/login', authLimiter, loginValidation, login);
-router.post('/refresh', authLimiter, refresh);
+router.post('/refresh', refreshLimiter, refresh);
 router.get('/me', authenticateAccount, getMe);
 
 // OTP routes

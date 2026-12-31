@@ -32,6 +32,7 @@ for (const testCase of cases) {
       module: { exports: {} },
       require(name) {
         if (name === '@prisma/client') return { PrismaClient: function () { return db; } };
+        if (name === '../lib/prisma') return db;
         if (name === 'bcryptjs') return {};
         throw new Error(`Unexpected module: ${name}`);
       },

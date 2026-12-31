@@ -1,8 +1,6 @@
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../lib/prisma');
 const pushService = require('../services/push.service');
 const notificationService = require('../services/notification.service');
-
-const prisma = new PrismaClient();
 
 const VALID_SEND_TARGETS = new Set(['ALL', 'USERS', 'SESSION_JOINED', 'SESSION_UNPAID']);
 

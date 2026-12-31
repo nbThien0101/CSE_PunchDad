@@ -1,10 +1,8 @@
 const bcrypt = require('bcryptjs');
 const { generateTokens, verifyToken } = require('../services/token.service');
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../lib/prisma');
 const { validationResult } = require('express-validator');
 const { accountAccessError } = require('../utils/membership');
-
-const prisma = new PrismaClient();
 
 const safeNotify = (callback) => {
   try {
@@ -198,10 +196,22 @@ const refresh = async (req, res, next) => {
 
 /**
  * GET /api/auth/me
- * Lấy thông tin user hiện tại
+ * Lấy thông tin user hiện tại (kèm avatar mà auth middleware đã lược bỏ để giảm tải DB)
  */
-const getMe = async (req, res) => {
-  res.json({ user: req.user });
+const getMe = async (req, res, next) => {
+  try {
+    let avatar = req.user.avatar ?? null;
+    if (req.user.avatar === undefined && typeof prisma.user?.findUnique === 'function') {
+      const userRow = await prisma.user.findUnique({
+        where: { id: req.user.id },
+        select: { avatar: true },
+      });
+      avatar = userRow?.avatar ?? null;
+    }
+    res.json({ user: { ...req.user, avatar } });
+  } catch (error) {
+    next(error);
+  }
 };
 
 module.exports = { register, login, refresh, getMe };

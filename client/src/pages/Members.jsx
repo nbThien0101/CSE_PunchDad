@@ -58,7 +58,9 @@ export default function Members() {
       }
     };
     refresh();
-    const timer = setInterval(refresh, 30000);
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'hidden') refresh();
+    }, 30000);
     window.addEventListener('membership-requests-changed', refresh);
     return () => {
       active = false;

@@ -1,7 +1,5 @@
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../lib/prisma');
 const payosService = require('../services/payos.service');
-
-const prisma = new PrismaClient();
 
 const safeNotify = (callback) => {
   try {
@@ -664,10 +662,22 @@ const buildManageDashboardSection = (rawSessions, roleScope) => {
       payer: s.payer || null,
     };
 
+    const paymentSessionMeta = {
+      ...sessionMeta,
+      payer: sessionMeta.payer
+        ? {
+            id: sessionMeta.payer.id,
+            displayName: sessionMeta.payer.displayName,
+            bankInfo: sessionMeta.payer.bankInfo,
+            phone: sessionMeta.payer.phone,
+          }
+        : null,
+    };
+
     const sessionPayments = (s.payments || []).map((p) =>
       serializePayment({
         ...p,
-        session: sessionMeta,
+        session: paymentSessionMeta,
       })
     );
 
@@ -713,7 +723,8 @@ const buildManageDashboardSection = (rawSessions, roleScope) => {
         }
         const entry = memberMap.get(p.user.id);
         entry.totalCount += 1;
-        entry.payments.push(p);
+        const { avatar: _omitAvatar, ...slimUser } = p.user;
+        entry.payments.push({ ...p, user: slimUser });
         if (p.status === 'PENDING') {
           entry.pendingCount += 1;
           entry.pendingAmount += p.amount;
@@ -850,7 +861,7 @@ const getMyPaymentSummary = async (req, res, next) => {
             status: true,
             payerId: true,
             payer: {
-              select: { id: true, displayName: true, avatar: true },
+              select: { id: true, displayName: true },
             },
           },
         },

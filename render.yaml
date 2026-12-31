@@ -4,9 +4,12 @@ services:
     runtime: node
     rootDir: server
     plan: free
+    healthCheckPath: /api/health
     buildCommand: npm install && npx prisma generate
     startCommand: npx prisma migrate deploy && node src/app.js
     envVars:
+      - key: TRUST_PROXY_HOPS
+        value: "2"
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET

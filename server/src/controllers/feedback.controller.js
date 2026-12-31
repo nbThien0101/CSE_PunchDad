@@ -1,6 +1,4 @@
-const { PrismaClient } = require('@prisma/client');
-
-const prisma = new PrismaClient();
+const prisma = require('../lib/prisma');
 
 const CATEGORIES = new Set(['BUG', 'FEATURE', 'UX', 'OTHER']);
 const STATUSES = new Set(['NEW', 'REVIEWING', 'RESOLVED']);

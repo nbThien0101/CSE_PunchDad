@@ -1,5 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
+let inFlightRefreshPromise = null;
+
 /**
  * Base fetch wrapper with auth token
  */
@@ -19,18 +21,28 @@ const fetchWithAuth = async (url, options = {}) => {
 
   // Token expired → try refresh
   if (response.status === 401) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
+    const refreshStatus = await refreshAccessToken();
+    if (refreshStatus === 'refreshed') {
       config.headers.Authorization = `Bearer ${localStorage.getItem('accessToken')}`;
       return fetch(`${API_BASE}${url}`, config);
     }
-    // Refresh failed → clear stored tokens; avoid redirecting during silent /auth/me hydration
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    if (url !== '/auth/me') {
-      window.location.href = '/login';
+    // Only wipe stored session on definitive auth rejection (401/403),
+    // never on transient 5xx/429/network errors while Render is waking up.
+    if (refreshStatus === 'unauthorized') {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      if (url !== '/auth/me') {
+        window.location.href = '/login';
+      }
+      return response;
     }
-    return response;
+    return new Response(
+      JSON.stringify({
+        error: 'Máy chủ đang tạm bận hoặc khởi động lại. Vui lòng thử lại sau giây lát.',
+        statusCode: 503,
+      }),
+      { status: 503, headers: { 'Content-Type': 'application/json' } }
+    );
   }
 
   return response;
@@ -54,12 +66,14 @@ const fetchPublicOrAuth = async (url, options = {}) => {
   const response = await fetch(`${API_BASE}${url}`, buildConfig(token));
 
   if (response.status === 401 && token) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
+    const refreshStatus = await refreshAccessToken();
+    if (refreshStatus === 'refreshed') {
       return fetch(`${API_BASE}${url}`, buildConfig(localStorage.getItem('accessToken')));
     }
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    if (refreshStatus === 'unauthorized') {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+    }
     return fetch(`${API_BASE}${url}`, buildConfig(null));
   }
 
@@ -68,24 +82,43 @@ const fetchPublicOrAuth = async (url, options = {}) => {
 
 const refreshAccessToken = async () => {
   const refreshToken = localStorage.getItem('refreshToken');
-  if (!refreshToken) return false;
+  if (!refreshToken) return 'unauthorized';
 
-  try {
-    const response = await fetch(`${API_BASE}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    });
-
-    if (!response.ok) return false;
-
-    const data = await response.json();
-    localStorage.setItem('accessToken', data.accessToken);
-    localStorage.setItem('refreshToken', data.refreshToken);
-    return true;
-  } catch {
-    return false;
+  // Deduplicate concurrent refresh calls when multiple components hit 401 at once
+  if (inFlightRefreshPromise) {
+    return inFlightRefreshPromise;
   }
+
+  inFlightRefreshPromise = (async () => {
+    try {
+      const response = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+
+      if (response.status === 401 || response.status === 403 || response.status === 400) {
+        return 'unauthorized';
+      }
+      if (!response.ok) {
+        return 'transient_error';
+      }
+
+      const data = await response.json();
+      if (!data?.accessToken || !data?.refreshToken) {
+        return 'transient_error';
+      }
+      localStorage.setItem('accessToken', data.accessToken);
+      localStorage.setItem('refreshToken', data.refreshToken);
+      return 'refreshed';
+    } catch {
+      return 'transient_error';
+    } finally {
+      inFlightRefreshPromise = null;
+    }
+  })();
+
+  return inFlightRefreshPromise;
 };
 
 const parseJsonResponse = async (res) => {
@@ -93,14 +126,20 @@ const parseJsonResponse = async (res) => {
   if (!text) {
     return {
       success: false,
+      statusCode: res.status,
       message: res.ok ? '' : 'Không thể kết nối máy chủ API. Vui lòng kiểm tra server backend.',
     };
   }
   try {
-    return JSON.parse(text);
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.statusCode === undefined) {
+      parsed.statusCode = res.status;
+    }
+    return parsed;
   } catch {
     return {
       success: false,
+      statusCode: res.status,
       message: 'Phản hồi từ máy chủ không hợp lệ.',
     };
   }

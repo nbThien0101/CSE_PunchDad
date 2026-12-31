@@ -37,6 +37,7 @@ function loadWithDatabase(relativePath, db) {
     module, exports: module.exports, process, console, Buffer,
     require(name) {
       if (name === '@prisma/client') return { PrismaClient: function () { return db; } };
+      if (name === '../lib/prisma') return db;
       if (name === '../services/email.service') return { sendOTPEmail: async () => {} };
       return ownRequire(name);
     },

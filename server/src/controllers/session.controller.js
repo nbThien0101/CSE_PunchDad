@@ -1,9 +1,61 @@
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../lib/prisma');
 const { validationResult } = require('express-validator');
 const { balanceTeams, getSuggestedTeamCounts } = require('../services/team-balancer.service');
 const { checkUnpaidPreviousPayment } = require('./vote.controller');
 
-const prisma = new PrismaClient();
+const stripAvatarsFromTeams = (teamsData) => {
+  if (!teamsData || typeof teamsData !== 'object') return teamsData;
+  const stripPlayer = (player) => {
+    if (!player || typeof player !== 'object') return player;
+    const { avatar, ...rest } = player;
+    return rest;
+  };
+  return {
+    ...teamsData,
+    ...(Array.isArray(teamsData.teams)
+      ? {
+          teams: teamsData.teams.map((team) => ({
+            ...team,
+            ...(team?.goalkeeper ? { goalkeeper: stripPlayer(team.goalkeeper) } : {}),
+            ...(Array.isArray(team?.players) ? { players: team.players.map(stripPlayer) } : {}),
+          })),
+        }
+      : {}),
+    ...(Array.isArray(teamsData.reserves)
+      ? { reserves: teamsData.reserves.map(stripPlayer) }
+      : {}),
+  };
+};
+
+const hydrateAvatarsIntoTeams = (teamsData, votes = []) => {
+  if (!teamsData || typeof teamsData !== 'object') return teamsData;
+  const avatarByUserId = new Map();
+  for (const vote of votes) {
+    if (vote?.user?.id && vote.user.avatar) {
+      avatarByUserId.set(vote.user.id, vote.user.avatar);
+    }
+  }
+  const hydratePlayer = (player) => {
+    if (!player || typeof player !== 'object') return player;
+    const resolvedAvatar = avatarByUserId.get(player.userId) ?? player.avatar ?? null;
+    return { ...player, avatar: resolvedAvatar };
+  };
+  return {
+    ...teamsData,
+    ...(Array.isArray(teamsData.teams)
+      ? {
+          teams: teamsData.teams.map((team) => ({
+            ...team,
+            ...(team?.goalkeeper ? { goalkeeper: hydratePlayer(team.goalkeeper) } : {}),
+            ...(Array.isArray(team?.players) ? { players: team.players.map(hydratePlayer) } : {}),
+          })),
+        }
+      : {}),
+    ...(Array.isArray(teamsData.reserves)
+      ? { reserves: teamsData.reserves.map(hydratePlayer) }
+      : {}),
+  };
+};
 
 const canViewPrivateSessionData = (user) =>
   Boolean(
@@ -232,17 +284,44 @@ const getSessions = async (req, res, next) => {
 
     const sessions = await prisma.session.findMany({
       where,
-      include: {
+      select: {
+        id: true,
+        title: true,
+        playDate: true,
+        startTime: true,
+        endTime: true,
+        location: true,
+        googleMapsUrl: true,
+        minPlayers: true,
+        maxPlayers: true,
+        totalCost: true,
+        splitCount: true,
+        status: true,
+        cancellationNote: true,
+        voteDeadline: true,
+        isVoteLocked: true,
+        voteLockedAt: true,
+        createdById: true,
+        payerId: true,
+        selectedTimeSlotId: true,
+        createdAt: true,
+        updatedAt: true,
         createdBy: {
-          select: { id: true, displayName: true, avatar: true },
+          select: { id: true, displayName: true },
         },
         payer: {
-          select: { id: true, displayName: true, bankInfo: includePrivate, avatar: true },
+          select: { id: true, displayName: true, bankInfo: includePrivate },
         },
         votes: {
-          include: {
+          select: {
+            id: true,
+            status: true,
+            votedAt: true,
+            isCheckedIn: true,
+            sessionId: true,
+            userId: true,
             user: {
-              select: { id: true, displayName: true, avatar: true },
+              select: { id: true, displayName: true },
             },
           },
         },
@@ -306,7 +385,7 @@ const getSession = async (req, res, next) => {
               include: {
                 vote: {
                   include: {
-                    user: { select: { id: true, displayName: true, avatar: true } },
+                    user: { select: { id: true, displayName: true } },
                   },
                 },
               },
@@ -366,6 +445,7 @@ const getSession = async (req, res, next) => {
     res.json({
       session: {
         ...session,
+        teams: hydrateAvatarsIntoTeams(session.teams, session.votes),
         payments: includePrivate ? session.payments : [],
         unpaidPreviousPayment,
       },
@@ -791,7 +871,7 @@ const saveTeams = async (req, res, next) => {
 
     const updatedSession = await prisma.session.update({
       where: { id },
-      data: { teams },
+      data: { teams: stripAvatarsFromTeams(teams) },
       include: {
         createdBy: {
           select: { id: true, displayName: true, avatar: true },
@@ -812,7 +892,13 @@ const saveTeams = async (req, res, next) => {
 
     safeNotify((svc) => svc.notifyTeamsPublished(updatedSession, req.user?.id));
 
-    res.json({ message: 'Lưu danh sách đội thành công', session: updatedSession });
+    res.json({
+      message: 'Lưu danh sách đội thành công',
+      session: {
+        ...updatedSession,
+        teams: hydrateAvatarsIntoTeams(updatedSession.teams, updatedSession.votes),
+      },
+    });
   } catch (error) {
     next(error);
   }

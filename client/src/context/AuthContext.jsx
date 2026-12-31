@@ -33,11 +33,15 @@ export function AuthProvider({ children }) {
       const data = await authAPI.getMe();
       if (data?.user) {
         setUser(data.user);
-      } else {
+      } else if (
+        data?.statusCode === 401 ||
+        data?.statusCode === 403 ||
+        !localStorage.getItem('refreshToken')
+      ) {
         logout({ skipPushUnregister: true });
       }
     } catch {
-      logout({ skipPushUnregister: true });
+      // Transient network error (e.g. Render cold start): keep stored tokens so next reload recovers
     } finally {
       setLoading(false);
     }

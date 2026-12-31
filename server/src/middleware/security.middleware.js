@@ -19,41 +19,54 @@ const createLimitHandler = (message, windowMinutes) => (req, res) => {
  */
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: 400,
   standardHeaders: true, // Return standard RateLimit-* headers
   legacyHeaders: false, // Disable X-RateLimit-* headers
   skip: (req) => {
     // Không áp dụng cho health check endpoint
     return req.path === '/api/health' || req.path === '/health';
   },
-  handler: createLimitHandler('Bạn đã vượt quá giới hạn yêu cầu cho phép (200 requests/15 phút). Vui lòng thử lại sau.', 15),
+  handler: createLimitHandler('Bạn đã vượt quá giới hạn yêu cầu cho phép (400 requests/15 phút). Vui lòng thử lại sau.', 15),
 });
 
 /**
  * 2. Speed Bump / Slow Down
- * Khi client gửi hơn 80 requests / 15 phút, bắt đầu làm chậm dần response
- * Mỗi request vượt ngưỡng sẽ bị delay thêm 300ms (tối đa 2 giây)
+ * Khi client gửi hơn 150 requests / 15 phút, bắt đầu làm chậm dần response
+ * Mỗi request vượt ngưỡng sẽ bị delay thêm 200ms (tối đa 1.5 giây)
  * Giúp làm nản lòng botnet/scraper mà không làm gián đoạn người dùng thật
  */
 const speedLimiter = slowDown({
   windowMs: 15 * 60 * 1000,
-  delayAfter: 80,
-  delayMs: (hits) => (hits - 80) * 300,
-  maxDelayMs: 2000,
+  delayAfter: 150,
+  delayMs: (hits) => (hits - 150) * 200,
+  maxDelayMs: 1500,
   skip: (req) => req.path === '/api/health' || req.path === '/health',
 });
 
 /**
  * 3. Auth Rate Limiter (Login, Register, Verify OTP)
  * Chống brute-force mật khẩu và credential stuffing
- * Tối đa 15 requests / 15 phút trên mỗi IP
+ * Tối đa 25 requests / 15 phút trên mỗi IP
  */
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 15,
+  max: 25,
   standardHeaders: true,
   legacyHeaders: false,
   handler: createLimitHandler('Quá nhiều yêu cầu đăng nhập/xác thực từ IP của bạn. Vui lòng đợi 15 phút trước khi thử lại.', 15),
+});
+
+/**
+ * 3b. Refresh Token Rate Limiter
+ * Tách riêng khỏi authLimiter để tránh chặn nhầm phiên làm việc khi nhiều thành viên
+ * dùng chung mạng Wi-Fi / NAT và tự động làm mới access token sau mỗi 15 phút
+ */
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: createLimitHandler('Quá nhiều yêu cầu làm mới phiên đăng nhập. Vui lòng thử lại sau ít phút.', 15),
 });
 
 /**
@@ -98,6 +111,7 @@ module.exports = {
   globalLimiter,
   speedLimiter,
   authLimiter,
+  refreshLimiter,
   otpLimiter,
   computeLimiter,
   pushTestLimiter,

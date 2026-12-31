@@ -1,0 +1,33 @@
+name: Keep Render Alive
+
+on:
+  schedule:
+    # Ping every 10 minutes from 00:00 to 17:59 UTC
+    # (07:00 - 00:59 Vietnam time, UTC+7) to stay safely under Render's 15-minute spin-down limit
+    - cron: '*/10 0-17 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: keep-render-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping Render API Health Check
+        env:
+          RENDER_API_URL: ${{ secrets.RENDER_API_URL || 'https://cse-punchdad-api.onrender.com' }}
+        run: |
+          BASE_URL="${RENDER_API_URL%/}"
+          HEALTH_URL="${BASE_URL}/api/health"
+          echo "Pinging ${HEALTH_URL}..."
+          STATUS=$(curl -sS -o /tmp/health.json -w "%{http_code}" --max-time 60 --retry 2 --retry-delay 5 "${HEALTH_URL}" || echo "000")
+          echo "HTTP status: ${STATUS}"
+          cat /tmp/health.json 2>/dev/null || true
+          echo ""
+          if [ "${STATUS}" -ne 200 ]; then
+            echo "::warning::Render health check returned HTTP ${STATUS}"
+            exit 1
+          fi

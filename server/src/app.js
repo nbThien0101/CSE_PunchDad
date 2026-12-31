@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const hpp = require('hpp');
 require('dotenv').config();
 require('./services/token.service').assertJwtConfiguration();
+const prisma = require('./lib/prisma');
 
 const authRoutes = require('./routes/auth.routes');
 const sessionRoutes = require('./routes/session.routes');
@@ -26,8 +27,13 @@ BigInt.prototype.toJSON = function () {
 // ==========================================
 // Proxy & Security Configurations
 // ==========================================
-// Cho phép Express nhận diện đúng IP client qua Reverse Proxy/Cloudflare (CF-Connecting-IP, X-Forwarded-For)
-app.set('trust proxy', 1);
+// Render chạy sau 2 lớp Reverse Proxy (Cloudflare Edge -> Render Load Balancer -> Express).
+// Chỉ tin 1 hop sẽ khiến req.ip thành IP node Cloudflare, làm các user dùng chung bucket rate-limit.
+const parsedTrustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS || '', 10);
+const trustProxyHops = Number.isInteger(parsedTrustProxyHops) && parsedTrustProxyHops >= 0
+  ? parsedTrustProxyHops
+  : (process.env.NODE_ENV === 'production' ? 2 : 1);
+app.set('trust proxy', trustProxyHops);
 
 // HTTP Security Headers (OWASP standards: chống XSS, MIME sniffing, Clickjacking, v.v.)
 app.use(helmet({
@@ -75,7 +81,9 @@ app.use(cors({
     if (allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      callback(new Error('Not allowed by CORS'));
+      const corsError = new Error('Not allowed by CORS');
+      corsError.statusCode = 403;
+      callback(corsError);
     }
   },
   credentials: true,
@@ -123,7 +131,12 @@ app.use(
 // Routes
 // ==========================================
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    uptimeSeconds: Math.floor(process.uptime()),
+  });
 });
 
 // PayOS Webhook aliases (hỗ trợ nhiều format URL khi cấu hình trên PayOS Dashboard)
@@ -154,9 +167,46 @@ const server = app.listen(PORT, () => {
   console.log(`📊 Health check: http://localhost:${PORT}/api/health`);
 });
 
-// Chống tấn công Slowloris DoS (treo giữ kết nối HTTP chậm nhằm làm kiệt quệ socket server)
-server.headersTimeout = 20000;  // Tối đa 20 giây để gửi đầy đủ HTTP headers
-server.requestTimeout = 30000;  // Tối đa 30 giây cho toàn bộ vòng đời request
-server.keepAliveTimeout = 5000; // Tối đa 5 giây cho kết nối keep-alive nhàn rỗi
+// Render load balancer giữ keep-alive dài hơn mặc định 5s của Node.js.
+// Đặt keepAliveTimeout = 120s và headersTimeout = 125s theo khuyến nghị chính thức của Render
+// để tránh lỗi 502 Bad Gateway ngẫu nhiên do đóng socket sớm, đồng thời giữ requestTimeout chống Slowloris.
+server.keepAliveTimeout = 120000;
+server.headersTimeout = 125000;
+server.requestTimeout = 30000;
+
+let isShuttingDown = false;
+const gracefulShutdown = async (signal) => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`🛑 Received ${signal}. Closing HTTP server and Prisma connection...`);
+
+  const forceExitTimer = setTimeout(() => {
+    console.error('⚠️ Graceful shutdown timed out after 10s; forcing exit.');
+    process.exit(1);
+  }, 10000);
+  forceExitTimer.unref();
+
+  server.close(async () => {
+    try {
+      await prisma.$disconnect();
+    } catch (err) {
+      console.error('⚠️ Error disconnecting Prisma:', err.message);
+    }
+    clearTimeout(forceExitTimer);
+    process.exit(0);
+  });
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+process.on('unhandledRejection', (reason) => {
+  console.error('❌ Unhandled Promise Rejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('❌ Uncaught Exception:', err);
+  gracefulShutdown('uncaughtException');
+});
 
 module.exports = app;

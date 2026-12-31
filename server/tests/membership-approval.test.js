@@ -11,6 +11,7 @@ function load(file, db, overrides = {}) {
     require(name) {
       if (Object.hasOwn(overrides, name)) return overrides[name];
       if (name === '@prisma/client') return { PrismaClient: function () { return db; } };
+      if (name === '../lib/prisma') return db;
       if (name === '../utils/membership') return { isApprovedMember, accountAccessError, membershipAccessError };
       if (name === 'bcryptjs') return { hash: async () => 'hashed-password', compare: async () => true };
       if (name === 'express-validator') return { validationResult: () => ({ isEmpty: () => true }) };

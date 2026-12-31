@@ -20,6 +20,7 @@ function loadPaymentController(db, { payosService = {}, notificationService = nu
     module: { exports: {} },
     require(name) {
       if (name === '@prisma/client') return { PrismaClient: function () { return db; } };
+      if (name === '../lib/prisma') return db;
       if (name === '../services/payos.service') return payosService;
       if (name === '../services/notification.service') {
         if (notificationService) return notificationService;

@@ -29,7 +29,9 @@ export default function Layout() {
       } catch { /* The persisted inbox remains available when connectivity returns. */ }
     };
     refresh();
-    const timer = setInterval(refresh, 30000);
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'hidden') refresh();
+    }, 30000);
     window.addEventListener('membership-requests-changed', refresh);
     window.addEventListener('focus', refresh);
     return () => {
@@ -56,7 +58,9 @@ export default function Layout() {
       } catch { /* Keep previous count if offline */ }
     };
     refreshPayments();
-    const timer = setInterval(refreshPayments, 60000);
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'hidden') refreshPayments();
+    }, 60000);
     window.addEventListener('payments-changed', refreshPayments);
     window.addEventListener('focus', refreshPayments);
     return () => {

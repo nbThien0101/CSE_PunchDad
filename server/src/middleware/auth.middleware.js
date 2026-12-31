@@ -1,8 +1,6 @@
 const { verifyToken } = require('../services/token.service');
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../lib/prisma');
 const { accountAccessError, membershipAccessError } = require('../utils/membership');
-
-const prisma = new PrismaClient();
 
 const USER_AUTH_SELECT = {
   id: true,
@@ -16,7 +14,6 @@ const USER_AUTH_SELECT = {
   isGoalkeeper: true,
   phone: true,
   bankInfo: true,
-  avatar: true,
 };
 
 /**
