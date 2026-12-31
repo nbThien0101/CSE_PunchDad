@@ -1,5 +1,19 @@
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = rateLimit;
 const slowDown = require('express-slow-down');
+
+/**
+ * Resolve real client IP behind Cloudflare + Render multi-hop reverse proxies.
+ * Cloudflare overwrites CF-Connecting-IP / True-Client-IP with the verified edge client IP,
+ * avoiding Render's variable internal proxy hop count in X-Forwarded-For.
+ */
+const resolveClientIpKey = (req) => {
+  const cfIp = req.headers?.['cf-connecting-ip'] || req.headers?.['true-client-ip'];
+  const rawIp = (typeof cfIp === 'string' && cfIp.trim())
+    ? cfIp.split(',')[0].trim()
+    : (req.ip || req.socket?.remoteAddress || '127.0.0.1');
+  return ipKeyGenerator(rawIp);
+};
 
 /**
  * Custom response handler for rate limit exceeded
@@ -20,6 +34,7 @@ const createLimitHandler = (message, windowMinutes) => (req, res) => {
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 400,
+  keyGenerator: resolveClientIpKey,
   standardHeaders: true, // Return standard RateLimit-* headers
   legacyHeaders: false, // Disable X-RateLimit-* headers
   skip: (req) => {
@@ -40,6 +55,7 @@ const speedLimiter = slowDown({
   delayAfter: 150,
   delayMs: (hits) => (hits - 150) * 200,
   maxDelayMs: 1500,
+  keyGenerator: resolveClientIpKey,
   skip: (req) => req.path === '/api/health' || req.path === '/health',
 });
 
@@ -51,6 +67,7 @@ const speedLimiter = slowDown({
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 25,
+  keyGenerator: resolveClientIpKey,
   standardHeaders: true,
   legacyHeaders: false,
   handler: createLimitHandler('Quá nhiều yêu cầu đăng nhập/xác thực từ IP của bạn. Vui lòng đợi 15 phút trước khi thử lại.', 15),
@@ -64,6 +81,7 @@ const authLimiter = rateLimit({
 const refreshLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 60,
+  keyGenerator: resolveClientIpKey,
   standardHeaders: true,
   legacyHeaders: false,
   handler: createLimitHandler('Quá nhiều yêu cầu làm mới phiên đăng nhập. Vui lòng thử lại sau ít phút.', 15),
@@ -77,6 +95,7 @@ const refreshLimiter = rateLimit({
 const otpLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
+  keyGenerator: resolveClientIpKey,
   standardHeaders: true,
   legacyHeaders: false,
   handler: createLimitHandler('Bạn đã yêu cầu gửi mã OTP quá nhiều lần. Để bảo mật hệ thống, vui lòng thử lại sau 15 phút.', 15),
@@ -89,6 +108,7 @@ const otpLimiter = rateLimit({
 const computeLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
   max: 20,
+  keyGenerator: resolveClientIpKey,
   standardHeaders: true,
   legacyHeaders: false,
   handler: createLimitHandler('Thao tác tính toán chia đội hình đang được gọi quá nhanh. Vui lòng đợi 1 phút.', 1),
@@ -102,12 +122,14 @@ const computeLimiter = rateLimit({
 const pushTestLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
+  keyGenerator: resolveClientIpKey,
   standardHeaders: true,
   legacyHeaders: false,
   handler: createLimitHandler('Bạn đã gửi quá nhiều thông báo thử nghiệm. Vui lòng thử lại sau 15 phút.', 15),
 });
 
 module.exports = {
+  resolveClientIpKey,
   globalLimiter,
   speedLimiter,
   authLimiter,

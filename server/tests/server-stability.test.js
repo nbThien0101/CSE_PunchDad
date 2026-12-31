@@ -239,11 +239,23 @@ test('auth middleware skips avatar column while getMe fetches avatar on demand',
   assert.equal(mePayload.user.avatar, 'data:image/png;base64,AVATAR');
 });
 
-test('security middleware exports dedicated refreshLimiter alongside authLimiter', () => {
+test('security middleware exports dedicated refreshLimiter and prefers CF-Connecting-IP', () => {
   const security = require('../src/middleware/security.middleware');
   assert.equal(typeof security.refreshLimiter, 'function');
   assert.equal(typeof security.authLimiter, 'function');
   assert.notEqual(security.refreshLimiter, security.authLimiter);
+  assert.equal(
+    security.resolveClientIpKey({ headers: { 'cf-connecting-ip': '203.113.10.5' }, ip: '172.70.1.1' }),
+    '203.113.10.5'
+  );
+  assert.equal(
+    security.resolveClientIpKey({ headers: { 'true-client-ip': '118.70.1.9' }, ip: '10.0.0.2' }),
+    '118.70.1.9'
+  );
+  assert.equal(
+    security.resolveClientIpKey({ headers: {}, ip: '127.0.0.1' }),
+    '127.0.0.1'
+  );
 });
 
 test('app.js configures Render-safe keepAliveTimeout, headersTimeout, and 2-hop trust proxy', () => {
